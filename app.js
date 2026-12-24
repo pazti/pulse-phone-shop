@@ -128,13 +128,18 @@ function drawCheckout(){const sub=subtotal(),count=bag.reduce((a,i)=>a+i.qty,0);
  <div id="orderRows" ${co.open?'':'hidden'}>${bag.map(i=>`<div class="orderRow"><div class="orderThumb"><img src="${esc(imgSrc(i.image))}" alt=""></div>
  <div style="flex:1"><b style="font-size:14px">${esc(i.name)}</b><div class="muted small">${esc(i.colour)}${i.storage?' · '+esc(i.storage):''} · Qty ${i.qty}</div></div><b>${money(i.price*i.qty)}</b></div>`).join('')}</div></div>
  <div class="panel"><h3>Promo code</h3><div class="promoRow"><input class="field" id="promo" placeholder="Try WELCOME10"><button onclick="applyPromo()">Apply</button></div><p class="msg" id="promoMsg"></p></div>
- <div class="panel"><h3>Delivery address</h3><div class="formGrid">
- <label>Full name<input class="field" id="cname" autocomplete="name"></label>
- <label>Email<input class="field" id="cemail" type="email" autocomplete="email"></label>
- <label>Phone<input class="field" id="cphone" autocomplete="tel"></label>
- <label>Street address<input class="field" id="caddr" autocomplete="street-address"></label>
- <label>City<input class="field" id="ccity"></label>
- <label>State<input class="field" id="cstate"></label></div></div>
+ <div class="panel"><h3>Your details</h3>
+ <p class="muted small" style="margin:0 0 14px">We will call or WhatsApp you on the number you give us to confirm your order, payment and delivery. Please use a number you can be reached on.</p>
+ <div class="formGrid">
+ <label>Full name *<input class="field" id="cname" autocomplete="name" placeholder="Your full name"></label>
+ <label>Email<input class="field" id="cemail" type="email" autocomplete="email" placeholder="you@example.com"></label>
+ <label>Phone number<input class="field" id="cphone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0803 000 0000"></label>
+ <label>WhatsApp number<input class="field" id="cwhatsapp" type="tel" inputmode="tel" autocomplete="tel" placeholder="0803 000 0000"></label>
+ <label>Best way to reach you<select class="field" id="ccontact"><option value="whatsapp">WhatsApp</option><option value="phone">Phone call</option></select></label>
+ <label>Street address *<input class="field" id="caddr" autocomplete="street-address" placeholder="House, street, area"></label>
+ <label>City *<input class="field" id="ccity" autocomplete="address-level2"></label>
+ <label>State *<input class="field" id="cstate" autocomplete="address-level1"></label></div>
+ <p class="helper" style="text-align:left">Give us a phone number, a WhatsApp number, or both. At least one reachable number is required.</p></div>
  <div class="panel"><h3>Delivery method</h3><div id="deliveryOpts"></div></div>
  <div class="panel"><h3>Payment gateway <span class="tag" style="position:static">Coming soon</span></h3><div class="payTiles" id="payTiles"></div><div id="payBody"></div>
  <p class="muted small" style="margin-top:12px">Online payment is coming soon. No card payment is taken now. Place your order and we will contact you to confirm payment and delivery.</p></div>
@@ -142,9 +147,9 @@ function drawCheckout(){const sub=subtotal(),count=bag.reduce((a,i)=>a+i.qty,0);
  <button class="pill white" id="payBtn" disabled onclick="pay()">Place order</button>
  <p class="helper" id="payHelper"></p></div>`;
  drawDelivery();drawPayment();
- document.querySelectorAll('#checkoutView input').forEach(e=>e.oninput=updateTotals);
+ document.querySelectorAll('#checkoutView input,#checkoutView select').forEach(e=>{e.oninput=updateTotals;e.onchange=updateTotals;});
  updateTotals();}
-window.drawCheckoutKeep=()=>{const vals={};document.querySelectorAll('#checkoutView input').forEach(e=>vals[e.id]=e.value);
+window.drawCheckoutKeep=()=>{const vals={};document.querySelectorAll('#checkoutView input,#checkoutView select').forEach(e=>vals[e.id]=e.value);
  const promo=promoApplied;drawCheckout();
  Object.entries(vals).forEach(([k,v])=>{const e=document.getElementById(k);if(e)e.value=v;});
  if(promo){$('#promo').value=promo;applyPromo(true);}updateTotals();};
@@ -162,9 +167,9 @@ window.drawDelivery=drawDelivery;
 function drawPayment(){const opts=[['coming-soon','Online payment · Coming soon'],['transfer','Transfer'],['delivery','On delivery']];
  $('#payTiles').innerHTML=opts.map(([v,l])=>`<button class="${co.payment===v?'on':''}" ${v==='coming-soon'?'disabled aria-disabled="true" title="Payment gateway coming soon"':''} onclick="co.payment='${v}';drawPayment();updateTotals()">${l}</button>`).join('');
  $('#payBody').innerHTML=co.payment==='transfer'
- ?`<div class="noteBox">Transfer details will be confirmed by phone or email after you place your order. Do not pay until we confirm your order.</div>`
+ ?`<div class="noteBox">Transfer details will be confirmed on your phone or WhatsApp number after you place your order. Do not pay until we confirm your order.</div>`
  :co.payment==='delivery'
- ?`<div class="noteBox">Pay on delivery in Lagos and Abuja. Please keep your phone reachable so the rider can find you.</div>`
+ ?`<div class="noteBox">Pay on delivery. Please keep your phone and WhatsApp reachable so we and the rider can find you.</div>`
  :`<div class="noteBox"><b>Payment gateway coming soon.</b><br>Card checkout is not live yet. Choose transfer confirmation or pay on delivery, then place your order.</div>`;
 }
 window.drawPayment=drawPayment;
@@ -173,7 +178,9 @@ window.applyPromo=(silent)=>{const code=($('#promo').value||'').trim().toUpperCa
  if(promos[code]){promoApplied=code;discountPct=promos[code];m.className='msg ok';m.textContent=code+' applied. '+discountPct+'% off.';}
  else{promoApplied='';discountPct=0;if(!silent){m.className='msg err';m.textContent='That code is not valid.';}}
  updateTotals();};
-function addressReady(){return ['cname','cphone','caddr','ccity','cstate'].every(id=>document.getElementById(id)?.value.trim());}
+const validContact=v=>{const d=String(v||'').replace(/\D/g,'');return d.length>=7&&d.length<=15;};
+function contactReady(){return validContact(document.getElementById('cphone')?.value)||validContact(document.getElementById('cwhatsapp')?.value);}
+function addressReady(){return ['cname','caddr','ccity','cstate'].every(id=>document.getElementById(id)?.value.trim())&&contactReady();}
 function updateTotals(){const box=$('#totalsBox');if(!box)return;
  const sub=subtotal(),disc=Math.round(sub*discountPct/100),ready=addressReady(),fee=deliveryFee();
  box.innerHTML=`<div class="row"><span>Subtotal</span><b>${money(sub)}</b></div>
@@ -183,11 +190,14 @@ function updateTotals(){const box=$('#totalsBox');if(!box)return;
  const cardOk=co.payment!=='coming-soon';
  const btn=$('#payBtn');btn.disabled=!(ready&&cardOk&&bag.length);
  btn.innerHTML='Place order'+(ready?' · '+money(sub-disc+fee):'');
- $('#payHelper').textContent=!ready?'Add your delivery address to see delivery and the final total.'
-  :!cardOk?'Add your card details to complete purchase.':'';}
+ $('#payHelper').textContent=!contactReady()?'Add a reachable phone or WhatsApp number so we can confirm your order.'
+  :!ready?'Add your name and delivery address to see delivery and the final total.'
+  :!cardOk?'Online payment is coming soon. Choose transfer or pay on delivery to place your order.':'';}
 window.updateTotals=updateTotals;
 window.pay=async()=>{const btn=$('#payBtn');btn.disabled=true;btn.textContent='Placing order…';
- const customer={name:$('#cname').value,email:$('#cemail').value,phone:$('#cphone').value,
+ const phone=$('#cphone').value.trim(),whatsapp=$('#cwhatsapp').value.trim();
+ const customer={name:$('#cname').value.trim(),email:$('#cemail').value.trim(),phone,whatsapp,
+  contactPhone:whatsapp||phone,preferredContact:$('#ccontact').value,
   address:[$('#caddr').value,$('#ccity').value,$('#cstate').value].filter(Boolean).join(', ')};
  try{const r=await fetch('/api/orders',{method:'POST',headers:{'content-type':'application/json'},
   body:JSON.stringify({items:bag,customer,delivery:co.delivery,promo:promoApplied,payment:co.payment})});
@@ -197,7 +207,7 @@ window.pay=async()=>{const btn=$('#payBtn');btn.disabled=true;btn.textContent='P
   <h2>Order complete</h2><p class="muted">Thank you. Order <b style="color:#fff">${esc(d.order.id)}</b> for <b style="color:#fff">${money(d.order.total)}</b> is confirmed.</p>
   <div class="panel">
   <div class="benefit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8 12 3 3 8v8l9 5 9-5Z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>We pack and seal your order today.</div>
-  <div class="benefit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h11v10H3zM14 10h4l3 3v4h-7z"/><circle cx="7" cy="19" r="2"/><circle cx="17" cy="19" r="2"/></svg>Delivery updates come by phone and email.</div>
+  <div class="benefit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h11v10H3zM14 10h4l3 3v4h-7z"/><circle cx="7" cy="19" r="2"/><circle cx="17" cy="19" r="2"/></svg>We will reach you on ${esc(customer.whatsapp||customer.phone)} by ${customer.preferredContact==='phone'?'phone call':'WhatsApp'} to confirm payment and delivery.</div>
   <div class="benefit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6Z"/><path d="m9 12 2 2 4-4"/></svg>1 year warranty starts on delivery.</div></div>
   <button class="pill white" onclick="home()">Continue shopping</button>
   <button class="pill dark" style="margin-top:12px" onclick="admin()">View order in Admin</button></div>`;
@@ -219,6 +229,8 @@ window.admin=async()=>{show('adminView');const v=$('#adminView');
 window.login=async()=>{try{const d=await adminApi({action:'login',password:$('#apw').value});
  token=d.token;try{sessionStorage.setItem('pulseAdmin',token)}catch{} admin();}
  catch(e){$('#amsg').textContent=e.message;}};
+const waLink=v=>{let d=String(v||'').replace(/\D/g,'');if(d.startsWith('0'))d='234'+d.slice(1);return d?'https://wa.me/'+d:'';};
+const telLink=v=>{const d=String(v||'').replace(/[^+\d]/g,'');return d?'tel:'+d:'';};
 function drawAdmin(){const d=adminData,rev=d.orders.filter(o=>o.status!=='cancelled').reduce((a,o)=>a+o.total,0);
  const low=d.products.filter(p=>p.stock<=10).length;
  $('#adminView').innerHTML=`<div class="adminHead"><button class="backBtn" onclick="home()">←</button>
@@ -241,8 +253,14 @@ function drawAdmin(){const d=adminData,rev=d.orders.filter(o=>o.status!=='cancel
   <button class="delBtn" onclick="delProduct('${p.id}')">Delete</button></div>`).join('')||'<p class="muted">No products yet.</p>'
  :d.orders.map(o=>`<div class="adminRow" style="align-items:flex-start"><div class="adminInfo">
   <b>${esc(o.id)}</b> <span class="muted small">${new Date(o.createdAt).toLocaleString()}</span>
-  <div class="muted small">${esc(o.customer?.name||'')} · ${esc(o.customer?.phone||'')} · ${esc(o.customer?.address||'')}</div>
-  <div class="muted small">${esc(o.delivery||'')} · ${esc(o.payment||'')}${o.promo?' · '+esc(o.promo):''}</div>
+  <div class="contactBlock">
+   <div><b>${esc(o.customer?.name||'Customer')}</b>${o.customer?.preferredContact?' <span class="muted small">· prefers '+esc(o.customer.preferredContact==='phone'?'phone call':'WhatsApp')+'</span>':''}</div>
+   ${o.customer?.phone?`<div class="small">Phone: <a class="contactLink" href="${telLink(o.customer.phone)}">${esc(o.customer.phone)}</a></div>`:''}
+   ${(o.customer?.whatsapp||o.customer?.contactPhone)?`<div class="small">WhatsApp: <a class="contactLink" target="_blank" rel="noopener" href="${waLink(o.customer.whatsapp||o.customer.contactPhone)}">${esc(o.customer.whatsapp||o.customer.contactPhone)}</a></div>`:''}
+   ${o.customer?.email?`<div class="small">Email: <a class="contactLink" href="mailto:${esc(o.customer.email)}">${esc(o.customer.email)}</a></div>`:''}
+   <div class="muted small">${esc(o.customer?.address||'')}</div>
+  </div>
+  <div class="muted small">${esc(o.delivery||'')} · ${esc(o.payment==='delivery'?'pay on delivery':o.payment||'')}${o.promo?' · '+esc(o.promo):''}</div>
   <div class="small" style="margin-top:8px">${o.items.map(i=>esc(i.name)+' ×'+i.qty).join(', ')}</div>
   <div class="muted small">Delivery ${money(o.shipping)}${o.discount?' · Discount −'+money(o.discount):''}</div></div>
   <div style="text-align:right"><b>${money(o.total)}</b><div style="margin-top:10px">

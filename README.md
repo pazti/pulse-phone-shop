@@ -4,8 +4,8 @@ Actual phone shop website in the Pulse demo pattern: dark premium store,
 light product tiles, hero carousel, product rails, configurator, cart bottom
 sheet, checkout and admin. Restrained animations only.
 
-Catalogue starts empty. Demo products and sample orders were removed.
-Admin adds real products, prices, stock and manages orders.
+Catalogue is seeded with editable products and no sample orders.
+Admin adds and edits real products, prices, stock and manages orders.
 
 ## Backend and database: Rizzbase
 
@@ -27,3 +27,24 @@ Orders can be placed for transfer confirmation or pay on delivery.
 Open `/admin` on the live site, or tap Admin in the bottom navigation.
 Sign in with the `ADMIN_PASSWORD` set in Vercel environment variables.
 Admin manages products, prices, stock, visibility and order status.
+
+## Checkout contact and payment
+
+Checkout collects the customer name, email, phone number, WhatsApp number,
+preferred contact method and delivery address. At least one reachable phone
+or WhatsApp number is required. The admin Orders section shows those contact
+details with tap to call and WhatsApp links so the shop can confirm the order.
+
+The online payment gateway is coming soon. Card checkout stays disabled.
+Customers place an order for transfer confirmation or pay on delivery.
+
+## Account separation
+
+Pulse and Cybertrust are separate from Rizzbase. The
+cybertrustenterprise.store domain and its DNS live in the Pulse and Cybertrust
+Cloudflare account. The Rizzbase backend lives in the separate Rizzbase
+Cloudflare account behind api.rizzbase.tech. This repository contains no
+Cloudflare credentials, DNS settings or account identifiers for either
+account. It only calls the Rizzbase API with the project key supplied through
+Vercel environment variables. Do not move Pulse DNS into the Rizzbase
+Cloudflare account, and do not use Rizzbase Cloudflare credentials for Pulse.
