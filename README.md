@@ -1,6 +1,6 @@
-# Cyber Trust Phone Shop
+# CyberTrust Phone Shop
 
-Actual Cyber Trust phone shop website in the approved demo pattern: dark premium store,
+Actual CyberTrust phone shop website in the approved demo pattern: dark premium store,
 light product tiles, hero carousel, product rails, configurator, cart bottom
 sheet, checkout and admin. Restrained animations only.
 
@@ -44,11 +44,11 @@ Customers place an order for transfer confirmation or pay on delivery.
 
 ## Account separation
 
-Cyber Trust is separate from Rizzbase. The
-cybertrustenterprise.store domain and its DNS live in the Cyber Trust
+CyberTrust is separate from Rizzbase. The
+cybertrustenterprise.store domain and its DNS live in the CyberTrust
 Cloudflare account. The Rizzbase backend lives in the separate Rizzbase
 Cloudflare account behind api.rizzbase.tech. This repository contains no
 Cloudflare credentials, DNS settings or account identifiers for either
 account. It only calls the Rizzbase API with the project key supplied through
-Vercel environment variables. Do not move Cyber Trust DNS into the Rizzbase
-Cloudflare account, and do not use Rizzbase Cloudflare credentials for Cyber Trust.
+Vercel environment variables. Do not move CyberTrust DNS into the Rizzbase
+Cloudflare account, and do not use Rizzbase Cloudflare credentials for CyberTrust.
