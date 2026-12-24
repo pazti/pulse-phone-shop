@@ -4,6 +4,8 @@ Actual phone shop website in the Pulse demo pattern: dark premium store,
 light product tiles, hero carousel, product rails, configurator, cart bottom
 sheet, checkout and admin. Restrained animations only.
 
+Shop location: Hong Main Market, Hong, Adamawa State.
+
 Catalogue is seeded with editable products and no sample orders.
 Admin adds and edits real products, prices, stock and manages orders.
 

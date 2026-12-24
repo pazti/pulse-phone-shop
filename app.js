@@ -138,7 +138,7 @@ function drawCheckout(){const sub=subtotal(),count=bag.reduce((a,i)=>a+i.qty,0);
  <div id="orderRows" ${co.open?'':'hidden'}>${bag.map(i=>`<div class="orderRow"><div class="orderThumb"><img src="${esc(imgSrc(i.image))}" alt=""></div>
  <div style="flex:1"><b style="font-size:14px">${esc(i.name)}</b><div class="muted small">${esc(i.colour)}${i.storage?' · '+esc(i.storage):''} · Qty ${i.qty}</div></div><b>${money(i.price*i.qty)}</b></div>`).join('')}</div></div></div>
  <div class="panel"><h3>Your details</h3>
- <p class="muted small" style="margin:0 0 14px">We will call or WhatsApp you on the number you give us to confirm your order, payment and delivery. Please use a number you can be reached on.</p>
+ <p class="muted small" style="margin:0 0 14px">Our shop is at Hong Main Market, Hong, Adamawa State. We will call or WhatsApp you on the number you give us to confirm your order, payment and delivery or pickup. Please use a number you can be reached on.</p>
  <div class="formGrid">
  <label>Full name *<input class="field" id="cname" autocomplete="name" placeholder="Your full name"></label>
  <label>Email<input class="field" id="cemail" type="email" autocomplete="email" placeholder="you@example.com"></label>
@@ -148,7 +148,7 @@ function drawCheckout(){const sub=subtotal(),count=bag.reduce((a,i)=>a+i.qty,0);
  <label>Street address <span class="reqMark" data-addr-req>*</span><input class="field" id="caddr" autocomplete="street-address" placeholder="House, street, area"></label>
  <label>City <span class="reqMark" data-addr-req>*</span><input class="field" id="ccity" autocomplete="address-level2" placeholder="City"></label>
  <label>State <span class="reqMark" data-addr-req>*</span><input class="field" id="cstate" autocomplete="address-level1" placeholder="State"></label></div>
- <p class="helper" id="pickupHint" hidden style="text-align:left">Store pickup selected, so a delivery address is not required. We will still reach you by phone or WhatsApp when your order is ready.</p>
+ <p class="helper" id="pickupHint" hidden style="text-align:left">Store pickup at Hong Main Market, Hong, Adamawa State, so a delivery address is not required. We will still reach you by phone or WhatsApp when your order is ready.</p>
  <p class="helper" style="text-align:left">Give us a phone number, a WhatsApp number, or both. At least one reachable number is required.</p></div>
  <div class="panel"><h3>Delivery method</h3><div id="deliveryOpts"></div></div>
  <div class="panel"><h3>Payment gateway <span class="tag" style="position:static">Coming soon</span></h3><div class="payTiles" id="payTiles"></div><div id="payBody"></div>
@@ -169,12 +169,12 @@ const deliveryFee=()=>{const sub=subtotal();
 function drawDelivery(){const opts=[
  ['standard','Standard delivery','2 to 4 working days',subtotal()>=FREE?'Free':'₦4,500'],
  ['express','Express delivery','Next working day',subtotal()>=FREE?'Free':'₦8,500'],
- ['pickup','Store pickup','Ikeja, Lagos. Ready in 2 hours','Free']];
+ ['pickup','Store pickup','Hong Main Market, Hong, Adamawa State. Ready in 2 hours','Free']];
  $('#deliveryOpts').innerHTML=opts.map(([v,l,n,f])=>`<button class="optionRow ${co.delivery===v?'on':''}" onclick="co.delivery='${v}';drawDelivery();updateTotals()">
  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h11v10H3zM14 10h4l3 3v4h-7z"/><circle cx="7" cy="19" r="2"/><circle cx="17" cy="19" r="2"/></svg>
  <span><b>${l}</b><small>${n}</small></span><span class="fee">${f}</span></button>`).join('');}
 window.drawDelivery=drawDelivery;
-function drawPayment(){const opts=[['coming-soon','Card payment','Gateway coming soon'],['transfer','Bank transfer','Confirmed by phone or WhatsApp'],['delivery','Pay on delivery','Lagos and Abuja']];
+function drawPayment(){const opts=[['coming-soon','Card payment','Gateway coming soon'],['transfer','Bank transfer','Confirmed by phone or WhatsApp'],['delivery','Pay on delivery','Hong, Adamawa State']];
  $('#payTiles').innerHTML=opts.map(([v,l,n])=>`<button type="button" class="payTile ${co.payment===v?'on':''} ${v==='coming-soon'?'isSoon':''}" ${v==='coming-soon'?'disabled aria-disabled="true" title="Payment gateway coming soon"':''} onclick="co.payment='${v}';drawPayment();updateTotals()"><b>${l}</b><small>${n}</small>${v==='coming-soon'?'<span class="soonBadge">Coming soon</span>':''}</button>`).join('');
  $('#payBody').innerHTML=co.payment==='transfer'
  ?`<div class="noteBox">Transfer details will be confirmed on your phone or WhatsApp number after you place your order. Do not pay until we confirm your order.</div>`
@@ -206,7 +206,7 @@ window.pay=async()=>{const btn=$('#payBtn');btn.disabled=true;btn.textContent='P
  const phone=$('#cphone').value.trim(),whatsapp=$('#cwhatsapp').value.trim();
  const customer={name:$('#cname').value.trim(),email:$('#cemail').value.trim(),phone,whatsapp,
   contactPhone:whatsapp||phone,preferredContact:$('#ccontact').value,
-  address:[$('#caddr').value,$('#ccity').value,$('#cstate').value].filter(Boolean).join(', ')||(co.delivery==='pickup'?'Store pickup, Ikeja, Lagos':'')};
+  address:[$('#caddr').value,$('#ccity').value,$('#cstate').value].filter(Boolean).join(', ')||(co.delivery==='pickup'?'Store pickup, Hong Main Market, Hong, Adamawa State':'')};
  try{const r=await fetch('/api/orders',{method:'POST',headers:{'content-type':'application/json'},
   body:JSON.stringify({items:bag,customer,delivery:co.delivery,payment:co.payment})});
   const d=await r.json();if(!r.ok)throw new Error(d.error||'Order failed');

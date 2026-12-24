@@ -13,7 +13,7 @@ export default async function handler(req, res) {
     customer.contactPhone = customer.whatsapp || customer.phone;
     const validContact = v => { const d = v.replace(/\D/g, ''); return d.length >= 7 && d.length <= 15; };
     if (!['standard','express','pickup'].includes(delivery||'standard')) return res.status(400).json({ error: 'Choose a delivery method.' });
-    if (delivery === 'pickup' && !customer.address) customer.address = 'Store pickup, Ikeja, Lagos';
+    if (delivery === 'pickup' && !customer.address) customer.address = 'Store pickup, Hong Main Market, Hong, Adamawa State';
     if (!Array.isArray(items) || !items.length || !customer.name || !customer.address) return res.status(400).json({ error: 'Items, name and address are required.' });
     if (!validContact(customer.phone) && !validContact(customer.whatsapp)) return res.status(400).json({ error: 'Add a reachable phone or WhatsApp number so we can confirm your order.' });
     if (!['transfer', 'delivery'].includes(payment)) return res.status(400).json({ error: 'Online payment is coming soon. Choose transfer or pay on delivery.' });
