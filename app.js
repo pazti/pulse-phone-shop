@@ -2,7 +2,7 @@ const $=s=>document.querySelector(s), money=n=>'₦'+Number(n||0).toLocaleString
 const imgSrc=u=>(window.PULSE_ASSETS&&window.PULSE_ASSETS[u])||u||'';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let products=[],bag=[];try{bag=JSON.parse(localStorage.getItem('pulseBag')||'[]')}catch{bag=[]}
-let slide=0,current=null,sel={},shopFilter='all',shopSort='featured',shopQuery='',promoApplied='',discountPct=0,lastView='homeView',routeStack=[];
+let slide=0,current=null,sel={},shopFilter='all',shopSort='featured',shopQuery='',lastView='homeView',routeStack=[];
 const FREE=150000;
 const backIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg>';
 const closeIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
@@ -136,8 +136,7 @@ function drawCheckout(){const sub=subtotal(),count=bag.reduce((a,i)=>a+i.qty,0);
  <span class="secureNote"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Secure checkout</span></div>
  <div class="panel"><button class="panelHead" onclick="co.open=!co.open;drawCheckoutKeep()"><h3>Order details (${count})</h3><span class="chev ${co.open?'open':''}">⌄</span></button>
  <div id="orderRows" ${co.open?'':'hidden'}>${bag.map(i=>`<div class="orderRow"><div class="orderThumb"><img src="${esc(imgSrc(i.image))}" alt=""></div>
- <div style="flex:1"><b style="font-size:14px">${esc(i.name)}</b><div class="muted small">${esc(i.colour)}${i.storage?' · '+esc(i.storage):''} · Qty ${i.qty}</div></div><b>${money(i.price*i.qty)}</b></div>`).join('')}</div></div>
- <div class="panel"><h3>Promo code</h3><div class="promoRow"><input class="field" id="promo" value="${esc(promoApplied)}" placeholder="Try WELCOME10" onkeydown="if(event.key==='Enter'){event.preventDefault();applyPromo();}"><button onclick="applyPromo()">Apply</button></div><p class="msg" id="promoMsg"></p></div>
+ <div style="flex:1"><b style="font-size:14px">${esc(i.name)}</b><div class="muted small">${esc(i.colour)}${i.storage?' · '+esc(i.storage):''} · Qty ${i.qty}</div></div><b>${money(i.price*i.qty)}</b></div>`).join('')}</div></div></div>
  <div class="panel"><h3>Your details</h3>
  <p class="muted small" style="margin:0 0 14px">We will call or WhatsApp you on the number you give us to confirm your order, payment and delivery. Please use a number you can be reached on.</p>
  <div class="formGrid">
@@ -161,15 +160,15 @@ function drawCheckout(){const sub=subtotal(),count=bag.reduce((a,i)=>a+i.qty,0);
  document.querySelectorAll('#checkoutView input,#checkoutView select').forEach(e=>{e.oninput=updateTotals;e.onchange=updateTotals;});
  updateTotals();}
 window.drawCheckoutKeep=()=>{const vals={};document.querySelectorAll('#checkoutView input,#checkoutView select').forEach(e=>vals[e.id]=e.value);
- const promo=promoApplied;drawCheckout();
+ drawCheckout();
  Object.entries(vals).forEach(([k,v])=>{const e=document.getElementById(k);if(e)e.value=v;});
- if(promo){$('#promo').value=promo;applyPromo(true);}updateTotals();};
-const deliveryFee=()=>{const sub=subtotal(),disc=Math.round(sub*discountPct/100);
- if(co.delivery==='pickup')return 0;if(sub-disc>=FREE)return 0;
+ updateTotals();};
+const deliveryFee=()=>{const sub=subtotal();
+ if(co.delivery==='pickup')return 0;if(sub>=FREE)return 0;
  return co.delivery==='express'?8500:4500;};
 function drawDelivery(){const opts=[
- ['standard','Standard delivery','2 to 4 working days',subtotal()-Math.round(subtotal()*discountPct/100)>=FREE?'Free':'₦4,500'],
- ['express','Express delivery','Next working day',subtotal()-Math.round(subtotal()*discountPct/100)>=FREE?'Free':'₦8,500'],
+ ['standard','Standard delivery','2 to 4 working days',subtotal()>=FREE?'Free':'₦4,500'],
+ ['express','Express delivery','Next working day',subtotal()>=FREE?'Free':'₦8,500'],
  ['pickup','Store pickup','Ikeja, Lagos. Ready in 2 hours','Free']];
  $('#deliveryOpts').innerHTML=opts.map(([v,l,n,f])=>`<button class="optionRow ${co.delivery===v?'on':''}" onclick="co.delivery='${v}';drawDelivery();updateTotals()">
  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h11v10H3zM14 10h4l3 3v4h-7z"/><circle cx="7" cy="19" r="2"/><circle cx="17" cy="19" r="2"/></svg>
@@ -184,27 +183,21 @@ function drawPayment(){const opts=[['coming-soon','Card payment','Gateway coming
  :`<div class="noteBox"><b>Payment gateway coming soon.</b><br>Card checkout is not live yet. Choose transfer confirmation or pay on delivery, then place your order.</div>`;
 }
 window.drawPayment=drawPayment;
-window.applyPromo=(silent)=>{const code=($('#promo').value||'').trim().toUpperCase();
- const promos={WELCOME10:10,STUDENT5:5};const m=$('#promoMsg');
- if(promos[code]){promoApplied=code;discountPct=promos[code];m.className='msg ok';m.textContent=code+' applied. '+discountPct+'% off.';}
- else{promoApplied='';discountPct=0;if(!silent){m.className='msg err';m.textContent='That code is not valid.';}}
- updateTotals();};
 const validContact=v=>{const d=String(v||'').replace(/\D/g,'');return d.length>=7&&d.length<=15;};
 function contactReady(){return validContact(document.getElementById('cphone')?.value)||validContact(document.getElementById('cwhatsapp')?.value);}
 function addressReady(){if(!document.getElementById('cname')?.value.trim()||!contactReady())return false;
  if(co.delivery==='pickup')return true;
  return ['caddr','ccity','cstate'].every(id=>document.getElementById(id)?.value.trim());}
 function updateTotals(){const box=$('#totalsBox');if(!box)return;
- const sub=subtotal(),disc=Math.round(sub*discountPct/100),ready=addressReady(),fee=deliveryFee();
+ const sub=subtotal(),ready=addressReady(),fee=deliveryFee();
  box.innerHTML=`<div class="row"><span>Subtotal</span><b>${money(sub)}</b></div>
- ${disc?`<div class="row" style="color:#c8f169"><span>Promo ${esc(promoApplied)}</span><b>−${money(disc)}</b></div>`:''}
  <div class="row muted"><span>Delivery</span>${ready?`<b style="color:#f5f5f2">${fee===0?'Free':money(fee)}</b>`:'<span>Add your address</span>'}</div>
- <div class="row total"><span>Total</span>${ready?`<span>${money(sub-disc+fee)}</span>`:'<span class="muted">After address</span>'}</div>`;
+ <div class="row total"><span>Total</span>${ready?`<span>${money(sub+fee)}</span>`:'<span class="muted">After address</span>'}</div>`;
  const hint=$('#pickupHint');if(hint)hint.hidden=co.delivery!=='pickup';
  document.querySelectorAll('[data-addr-req]').forEach(e=>e.hidden=co.delivery==='pickup');
  const cardOk=co.payment!=='coming-soon';
  const btn=$('#payBtn');btn.disabled=!(ready&&cardOk&&bag.length);
- btn.innerHTML='Place order'+(ready?' · '+money(sub-disc+fee):'');
+ btn.innerHTML='Place order'+(ready?' · '+money(sub+fee):'');
  $('#payHelper').textContent=!contactReady()?'Add a reachable phone or WhatsApp number so we can confirm your order.'
   :!ready?(co.delivery==='pickup'?'Add your name so we know who is picking up.':'Add your name and delivery address to see delivery and the final total.')
   :!cardOk?'Online payment is coming soon. Choose transfer or pay on delivery to place your order.':'';}
@@ -215,9 +208,9 @@ window.pay=async()=>{const btn=$('#payBtn');btn.disabled=true;btn.textContent='P
   contactPhone:whatsapp||phone,preferredContact:$('#ccontact').value,
   address:[$('#caddr').value,$('#ccity').value,$('#cstate').value].filter(Boolean).join(', ')||(co.delivery==='pickup'?'Store pickup, Ikeja, Lagos':'')};
  try{const r=await fetch('/api/orders',{method:'POST',headers:{'content-type':'application/json'},
-  body:JSON.stringify({items:bag,customer,delivery:co.delivery,promo:promoApplied,payment:co.payment})});
+  body:JSON.stringify({items:bag,customer,delivery:co.delivery,payment:co.payment})});
   const d=await r.json();if(!r.ok)throw new Error(d.error||'Order failed');
-  bag=[];promoApplied='';discountPct=0;bagUI();
+  bag=[];bagUI();
   $('#checkoutView').innerHTML=`<div class="complete"><div class="checkCircle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="m4.5 12.5 5 5 10-11"/></svg></div>
   <h2>Order complete</h2><p class="muted">Thank you. Order <b style="color:#fff">${esc(d.order.id)}</b> for <b style="color:#fff">${money(d.order.total)}</b> is confirmed.</p>
   <div class="panel">
@@ -276,9 +269,9 @@ function drawAdmin(){const d=adminData,rev=d.orders.filter(o=>o.status!=='cancel
    ${o.customer?.email?`<div class="small">Email: <a class="contactLink" href="mailto:${esc(o.customer.email)}">${esc(o.customer.email)}</a></div>`:''}
    <div class="muted small">${esc(o.customer?.address||'')}</div>
   </div>
-  <div class="muted small">${esc(o.delivery||'')} · ${esc(o.payment==='delivery'?'pay on delivery':o.payment||'')}${o.promo?' · '+esc(o.promo):''}</div>
+  <div class="muted small">${esc(o.delivery||'')} · ${esc(o.payment==='delivery'?'pay on delivery':o.payment||'')}</div>
   <div class="small" style="margin-top:8px">${o.items.map(i=>esc(i.name)+' ×'+i.qty).join(', ')}</div>
-  <div class="muted small">Delivery ${money(o.shipping)}${o.discount?' · Discount −'+money(o.discount):''}</div></div>
+  <div class="muted small">Delivery ${money(o.shipping)}</div></div>
   <div style="text-align:right"><b>${money(o.total)}</b><div style="margin-top:10px">
   <select class="statusSel" onchange="orderStatus('${o.id}',this.value)">
   ${['pending','paid','shipped','delivered','cancelled'].map(s=>`<option ${o.status===s?'selected':''}>${s}</option>`).join('')}</select></div></div></div>`).join('')||'<p class="muted">No orders yet.</p>'}`;

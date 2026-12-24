@@ -2,7 +2,7 @@ import { load, save } from '../lib/store.js';
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   try {
-    const { items, customer: rawCustomer, delivery, promo, payment } = req.body || {};
+    const { items, customer: rawCustomer, delivery, payment } = req.body || {};
     const clean = v => String(v || '').trim().slice(0, 300);
     const customer = {
       name: clean(rawCustomer?.name), email: clean(rawCustomer?.email),
@@ -27,9 +27,8 @@ export default async function handler(req, res) {
       subtotal += price * qty; lines.push({ id: p.id, name: p.name, colour: it.colour || '', storage: it.storage || '', qty, price, _p: p });
     }
     for (const l of lines) { l._p.stock -= l.qty; delete l._p; }
-    const discount = promo && s.promos[promo] ? Math.round(subtotal * s.promos[promo] / 100) : 0;
-    const shipping = delivery === 'pickup' ? 0 : (subtotal - discount >= 150000 ? 0 : delivery === 'express' ? 8500 : 4500);
-    const order = { id: 'PLS-' + Date.now().toString(36).toUpperCase(), items: lines, customer, delivery: delivery || 'standard', promo: promo || '', subtotal, discount, shipping, total: subtotal - discount + shipping, status: 'pending', payment, createdAt: new Date().toISOString() };
+    const shipping = delivery === 'pickup' ? 0 : (subtotal >= 150000 ? 0 : delivery === 'express' ? 8500 : 4500);
+    const order = { id: 'PLS-' + Date.now().toString(36).toUpperCase(), items: lines, customer, delivery: delivery || 'standard', subtotal, shipping, total: subtotal + shipping, status: 'pending', payment, createdAt: new Date().toISOString() };
     s.orders.unshift(order); const r = await save(s);
     res.status(201).json({ order, persisted: r.persisted });
   } catch (e) { res.status(500).json({ error: e.message }); }
