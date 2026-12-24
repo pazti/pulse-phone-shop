@@ -19,5 +19,11 @@ holds ciphertext only. Set these in Vercel environment variables:
 - ADMIN_PASSWORD
 
 Without the Rizzbase variables the API runs in memory only and admin says so.
-Checkout is demo mode, no real payment is taken until a payment provider is
-configured.
+Payment gateway is coming soon. Card checkout is disabled and clearly labelled.
+Orders can be placed for transfer confirmation or pay on delivery.
+
+## Admin
+
+Open `/admin` on the live site, or tap Admin in the bottom navigation.
+Sign in with the `ADMIN_PASSWORD` set in Vercel environment variables.
+Admin manages products, prices, stock, visibility and order status.

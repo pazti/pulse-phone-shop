@@ -108,7 +108,7 @@ function openBag(){const sub=subtotal(),pct=Math.min(100,sub/FREE*100);
  <div class="row muted"><span>Delivery</span><span class="dotsVal">…</span></div>
  <div class="row muted"><span>Taxes</span><span class="dotsVal">…</span></div>
  <div class="row total"><span>Estimated total</span><span>${money(sub)}</span></div></div>
- <button class="pill white" style="margin-top:16px" onclick="checkout()">🔒 Checkout</button>
+ <button class="pill white" style="margin-top:16px" onclick="checkout()">Checkout</button>
  <button class="pill" style="background:none;color:#f5f5f2" onclick="closeSheet()">Continue shopping</button>`
  :`<div class="emptyBag"><div class="circle">${bagIcon}</div><h3>Your bag is empty</h3><p class="muted">Add a phone or accessory to get started.</p>
  <button class="pill white" onclick="closeSheet();shopView()">Continue shopping</button></div>`}`;
@@ -118,8 +118,8 @@ window.chg=(x,d)=>{if(d===-99||bag[x].qty+d<1)bag.splice(x,1);else bag[x].qty=Ma
 window.closeSheet=()=>{$('#sheetWrap').hidden=true;document.body.style.overflow='';};
 document.querySelector('[data-close]').onclick=closeSheet;
 document.querySelectorAll('.bagBtn').forEach(b=>b.onclick=openBag);
-let co={delivery:'standard',payment:'card',open:true};
-window.checkout=()=>{closeSheet();show('checkoutView');promoApplied='';discountPct=0;drawCheckout();};
+let co={delivery:'standard',payment:'coming-soon',open:true};
+window.checkout=()=>{if(!bag.length){openBag();return;}closeSheet();show('checkoutView');promoApplied='';discountPct=0;drawCheckout();};
 function drawCheckout(){const sub=subtotal(),count=bag.reduce((a,i)=>a+i.qty,0);
  $('#checkoutView').innerHTML=`<div class="checkoutWrap">
  <div class="viewHead"><button class="backBtn" onclick="home()">←</button><h2>Checkout</h2>
@@ -136,10 +136,10 @@ function drawCheckout(){const sub=subtotal(),count=bag.reduce((a,i)=>a+i.qty,0);
  <label>City<input class="field" id="ccity"></label>
  <label>State<input class="field" id="cstate"></label></div></div>
  <div class="panel"><h3>Delivery method</h3><div id="deliveryOpts"></div></div>
- <div class="panel"><h3>Payment</h3><div class="payTiles" id="payTiles"></div><div id="payBody"></div>
- <p class="muted small" style="margin-top:12px">No real payment is taken until a payment provider is configured. Your order is recorded for fulfilment.</p></div>
+ <div class="panel"><h3>Payment gateway <span class="tag" style="position:static">Coming soon</span></h3><div class="payTiles" id="payTiles"></div><div id="payBody"></div>
+ <p class="muted small" style="margin-top:12px">Online payment is coming soon. No card payment is taken now. Place your order and we will contact you to confirm payment and delivery.</p></div>
  <div class="panel"><h3>Totals</h3><div id="totalsBox"></div></div>
- <button class="pill white" id="payBtn" disabled onclick="pay()">🔒 Complete purchase</button>
+ <button class="pill white" id="payBtn" disabled onclick="pay()">Place order</button>
  <p class="helper" id="payHelper"></p></div>`;
  drawDelivery();drawPayment();
  document.querySelectorAll('#checkoutView input').forEach(e=>e.oninput=updateTotals);
@@ -159,15 +159,14 @@ function drawDelivery(){const opts=[
  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h11v10H3zM14 10h4l3 3v4h-7z"/><circle cx="7" cy="19" r="2"/><circle cx="17" cy="19" r="2"/></svg>
  <span><b>${l}</b><small>${n}</small></span><span class="fee">${f}</span></button>`).join('');}
 window.drawDelivery=drawDelivery;
-function drawPayment(){const opts=[['card','Card'],['transfer','Transfer'],['delivery','On delivery']];
- $('#payTiles').innerHTML=opts.map(([v,l])=>`<button class="${co.payment===v?'on':''}" onclick="co.payment='${v}';drawPayment();updateTotals()">
- <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>${l}</button>`).join('');
- $('#payBody').innerHTML=co.payment==='card'
- ?`<div class="cardGrid"><input class="field" id="card" placeholder="Card number" inputmode="numeric"><input class="field" id="expiry" placeholder="MM/YY"><input class="field" id="cvc" placeholder="CVC" inputmode="numeric"></div>`
- :co.payment==='transfer'
- ?`<div class="noteBox">Transfer to Pulse Phone Shop after placing your order. We confirm payment before dispatch and send your receipt by email.</div>`
- :`<div class="noteBox">Pay on delivery in Lagos and Abuja. Please keep your phone reachable so the rider can find you.</div>`;
- document.querySelectorAll('#payBody input').forEach(e=>e.oninput=updateTotals);}
+function drawPayment(){const opts=[['coming-soon','Online payment · Coming soon'],['transfer','Transfer'],['delivery','On delivery']];
+ $('#payTiles').innerHTML=opts.map(([v,l])=>`<button class="${co.payment===v?'on':''}" ${v==='coming-soon'?'disabled aria-disabled="true" title="Payment gateway coming soon"':''} onclick="co.payment='${v}';drawPayment();updateTotals()">${l}</button>`).join('');
+ $('#payBody').innerHTML=co.payment==='transfer'
+ ?`<div class="noteBox">Transfer details will be confirmed by phone or email after you place your order. Do not pay until we confirm your order.</div>`
+ :co.payment==='delivery'
+ ?`<div class="noteBox">Pay on delivery in Lagos and Abuja. Please keep your phone reachable so the rider can find you.</div>`
+ :`<div class="noteBox"><b>Payment gateway coming soon.</b><br>Card checkout is not live yet. Choose transfer confirmation or pay on delivery, then place your order.</div>`;
+}
 window.drawPayment=drawPayment;
 window.applyPromo=(silent)=>{const code=($('#promo').value||'').trim().toUpperCase();
  const promos={WELCOME10:10,STUDENT5:5};const m=$('#promoMsg');
@@ -181,9 +180,9 @@ function updateTotals(){const box=$('#totalsBox');if(!box)return;
  ${disc?`<div class="row" style="color:#c8f169"><span>Promo ${esc(promoApplied)}</span><b>−${money(disc)}</b></div>`:''}
  <div class="row muted"><span>Delivery</span>${ready?`<b style="color:#f5f5f2">${fee===0?'Free':money(fee)}</b>`:'<span class="dotsVal">…</span>'}</div>
  <div class="row total"><span>Total</span>${ready?`<span>${money(sub-disc+fee)}</span>`:'<span class="dotsVal">…</span>'}</div>`;
- const cardOk=co.payment!=='card'||($('#card')?.value.replace(/\s/g,'').length>=12);
+ const cardOk=co.payment!=='coming-soon';
  const btn=$('#payBtn');btn.disabled=!(ready&&cardOk&&bag.length);
- btn.innerHTML='🔒 Complete purchase'+(ready?' · '+money(sub-disc+fee):'');
+ btn.innerHTML='Place order'+(ready?' · '+money(sub-disc+fee):'');
  $('#payHelper').textContent=!ready?'Add your delivery address to see delivery and the final total.'
   :!cardOk?'Add your card details to complete purchase.':'';}
 window.updateTotals=updateTotals;
@@ -211,9 +210,9 @@ async function adminApi(body){const r=await fetch('/api/admin',{method:'POST',he
  const d=await r.json();if(!r.ok)throw new Error(d.error||'Admin error');return d;}
 window.admin=async()=>{show('adminView');const v=$('#adminView');
  if(!token){v.innerHTML=`<div class="lockWrap"><div class="circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
- <h2>Admin</h2><p class="muted">Products, prices, stock and orders. Sign in to manage the shop.</p>
- <input type="password" class="field" id="apw" placeholder="Admin password" style="margin:18px 0 12px">
- <button class="pill white" onclick="login()">Sign in</button><p class="msg err" id="amsg"></p>
+ <h2>Admin</h2><p class="muted">Owner only. Sign in with the ADMIN_PASSWORD set in Vercel to manage products, prices, stock and orders.</p>
+ <input type="password" class="field" id="apw" placeholder="Admin password" onkeydown="if(event.key==='Enter')login()" autocomplete="current-password" style="margin:18px 0 12px">
+ <button class="pill white" onclick="login()">Sign in to Admin</button><p class="msg err" id="amsg"></p>
  <button class="pill dark" style="margin-top:12px" onclick="home()">Back to store</button></div>`;return;}
  try{adminData=await adminApi({action:'list'});drawAdmin();}
  catch(e){token='';try{sessionStorage.removeItem('pulseAdmin')}catch{} admin();}};
@@ -294,4 +293,4 @@ document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{
  if(b.dataset.nav==='admin')admin();
  else if(b.dataset.nav==='shop')shopView();
  else home();});
-load();
+load().then(()=>{if(location.pathname.replace(/\/$/,'')==='/admin'||location.hash==='#admin')admin();});
