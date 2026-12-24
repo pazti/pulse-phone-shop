@@ -1,8 +1,8 @@
 const $=s=>document.querySelector(s), money=n=>'₦'+Number(n||0).toLocaleString('en-NG');
-const imgSrc=u=>(window.PULSE_ASSETS&&window.PULSE_ASSETS[u])||u||'';
+const imgSrc=u=>(window.CYBERTRUST_ASSETS&&window.CYBERTRUST_ASSETS[u])||u||'';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let products=[],bag=[];try{bag=JSON.parse(localStorage.getItem('pulseBag')||'[]')}catch{bag=[]}
-bag=bag.map(x=>({...x,name:(x.name==='Pulse Buds Pro'||x.name==='Cyber Trust Buds Pro')?'CyberTrust Buds Pro':x.name,brand:(x.brand==='Pulse Audio'||x.brand==='Cyber Trust Audio')?'CyberTrust Audio':(x.brand==='Pulse'||x.brand==='Cyber Trust')?'CyberTrust':x.brand}));
+let products=[],bag=[];try{bag=JSON.parse(localStorage.getItem('cybertrustBag')||'[]');if(!bag.length){for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k!=='cybertrustBag'&&k.endsWith('Bag')){const v=JSON.parse(localStorage.getItem(k)||'[]');if(Array.isArray(v)&&v.length){bag=v;localStorage.removeItem(k);break;}}}}}catch{bag=[]}
+bag=bag.map(x=>{const buds=String(x.id||'').endsWith('-buds-pro')||String(x.name||'').endsWith('Buds Pro');return {...x,id:buds?'cybertrust-buds-pro':x.id,name:buds?'CyberTrust Buds Pro':x.name,brand:buds?'CyberTrust Audio':(x.id==='leather-wallet-case'?'CyberTrust':x.brand)};});
 let slide=0,current=null,sel={},shopFilter='all',shopSort='featured',shopQuery='',lastView='homeView',routeStack=[];
 const FREE=150000;
 const backIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg>';
@@ -12,7 +12,7 @@ const bagIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 const slides=[
  {kicker:'Launch offer',title:'iPhone 16 Pro.<br>Titanium. Pro. Yours.',sub:'Save ₦250,000 this week. Local delivery in Hong, Adamawa State.',cta:'Shop iPhone',from:'From ₦1,850,000',img:'/assets/iphone16pro.png',id:'iphone-16-pro'},
  {kicker:'Galaxy AI inside',title:'Galaxy S25 Ultra.<br>200MP. S Pen. No limits.',sub:'Trade in your old phone and pay the difference.',cta:'Shop Samsung',from:'From ₦1,720,000',img:'/assets/s25ultra.png',id:'galaxy-s25-ultra'},
- {kicker:'Accessories from ₦18,500',title:'Sound that shuts<br>the world out.',sub:'CyberTrust Buds Pro with adaptive noise cancelling.',cta:'Shop accessories',from:'From ₦68,500',img:'/assets/earbuds.png',id:'pulse-buds-pro'}];
+ {kicker:'Accessories from ₦18,500',title:'Sound that shuts<br>the world out.',sub:'CyberTrust Buds Pro with adaptive noise cancelling.',cta:'Shop accessories',from:'From ₦68,500',img:'/assets/earbuds.png',id:'cybertrust-buds-pro'}];
 function hero(){const s=slides[slide];
  $('#hero').innerHTML=`<div class="heroCopy"><span class="kicker">${s.kicker}</span><h1>${s.title}</h1><p>${s.sub}</p>
  <div class="heroActions"><button class="heroCta" onclick="openProduct('${s.id}')">${s.cta} →</button><span class="heroFrom">${s.from}</span></div>
@@ -68,7 +68,7 @@ window.drawShopGrid=()=>{const q=(shopQuery||'').trim().toLowerCase();
  $('#shopGrid').innerHTML=list.length?list.map(card).join(''):`<div class="emptyState"><h3>No products found</h3><p class="muted">Try another name, or clear the search and filters.</p><button class="pill white" onclick="shopQuery='';shopFilter='all';drawShop()">Clear search and filters</button></div>`;};
 function bagUI(){const n=bag.reduce((a,i)=>a+i.qty,0);
  const c=$('#bagCount');c.textContent=n;c.hidden=n===0;
- localStorage.setItem('pulseBag',JSON.stringify(bag));}
+ localStorage.setItem('cybertrustBag',JSON.stringify(bag));}
 const unitPrice=(p,storage)=>{const o=(p.storage||[]).find(x=>(typeof x==='string'?x:x.label)===storage);
  return Number(p.price)+(o&&typeof o==='object'?Number(o.delta)||0:0);};
 window.quickAdd=id=>{const p=products.find(x=>x.id===id);if(!p||p.stock<=0)return;
@@ -223,7 +223,7 @@ window.pay=async()=>{const btn=$('#payBtn');btn.disabled=true;btn.textContent='P
   scrollTo(0,0);
  }catch(e){btn.disabled=false;$('#payHelper').textContent=e.message;}};
 /* Admin */
-let token='';try{token=sessionStorage.getItem('pulseAdmin')||''}catch{}
+let token='';try{token=sessionStorage.getItem('cybertrustAdmin')||''}catch{}
 let adminTab='products',adminData=null,editing=null;
 async function adminApi(body){const r=await fetch('/api/admin',{method:'POST',headers:{'content-type':'application/json','x-admin-token':token},body:JSON.stringify(body)});
  const d=await r.json();if(!r.ok)throw new Error(d.error||'Admin error');return d;}
@@ -234,9 +234,9 @@ window.admin=async()=>{show('adminView','admin');const v=$('#adminView');
  <button class="pill white" onclick="login()">Sign in to Admin</button><p class="msg err" id="amsg"></p>
  <button class="pill dark" style="margin-top:12px" onclick="home()">Back to store</button></div>`;return;}
  try{adminData=await adminApi({action:'list'});drawAdmin();}
- catch(e){token='';try{sessionStorage.removeItem('pulseAdmin')}catch{} admin();}};
+ catch(e){token='';try{sessionStorage.removeItem('cybertrustAdmin')}catch{} admin();}};
 window.login=async()=>{try{const d=await adminApi({action:'login',password:$('#apw').value});
- token=d.token;try{sessionStorage.setItem('pulseAdmin',token)}catch{} admin();}
+ token=d.token;try{sessionStorage.setItem('cybertrustAdmin',token)}catch{} admin();}
  catch(e){$('#amsg').textContent=e.message;}};
 const waLink=v=>{let d=String(v||'').replace(/\D/g,'');if(d.startsWith('0'))d='234'+d.slice(1);return d?'https://wa.me/'+d:'';};
 const telLink=v=>{const d=String(v||'').replace(/[^+\d]/g,'');return d?'tel:'+d:'';};
