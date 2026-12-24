@@ -5,6 +5,8 @@ light product tiles, hero carousel, product rails, configurator, cart bottom
 sheet, checkout and admin. Restrained animations only.
 
 Shop location: Hong Main Market, Hong, Adamawa State.
+Delivery is local to Hong, Adamawa State. Delivery timing is confirmed
+with each customer by phone or WhatsApp.
 
 Catalogue is seeded with editable products and no sample orders.
 Admin adds and edits real products, prices, stock and manages orders.

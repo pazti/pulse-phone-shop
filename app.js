@@ -9,7 +9,7 @@ const closeIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 const backBtn=(label='Back')=>`<button type="button" class="backBtn" onclick="goBack()" aria-label="Go back">${backIcon}<span>${label}</span></button>`;
 const bagIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 8h15l-1.5 9h-12L5 3H2"/><circle cx="9" cy="20" r="1.4" fill="currentColor"/><circle cx="17" cy="20" r="1.4" fill="currentColor"/></svg>';
 const slides=[
- {kicker:'Launch offer',title:'iPhone 16 Pro.<br>Titanium. Pro. Yours.',sub:'Save ₦250,000 this week. Free delivery over ₦150,000.',cta:'Shop iPhone',from:'From ₦1,850,000',img:'/assets/iphone16pro.png',id:'iphone-16-pro'},
+ {kicker:'Launch offer',title:'iPhone 16 Pro.<br>Titanium. Pro. Yours.',sub:'Save ₦250,000 this week. Local delivery in Hong, Adamawa State.',cta:'Shop iPhone',from:'From ₦1,850,000',img:'/assets/iphone16pro.png',id:'iphone-16-pro'},
  {kicker:'Galaxy AI inside',title:'Galaxy S25 Ultra.<br>200MP. S Pen. No limits.',sub:'Trade in your old phone and pay the difference.',cta:'Shop Samsung',from:'From ₦1,720,000',img:'/assets/s25ultra.png',id:'galaxy-s25-ultra'},
  {kicker:'Accessories from ₦18,500',title:'Sound that shuts<br>the world out.',sub:'Pulse Buds Pro with adaptive noise cancelling.',cta:'Shop accessories',from:'From ₦68,500',img:'/assets/earbuds.png',id:'pulse-buds-pro'}];
 function hero(){const s=slides[slide];
@@ -96,7 +96,7 @@ function drawDetail(){const p=current,price=unitPrice(p,sel.storage),out=p.stock
  <div class="detailActions"><button class="pill lime" ${out?'disabled':''} onclick="addCurrent(false)">${out?'Sold out':'Add to bag · '+money(price*sel.qty)}</button>
  <button class="pill white" ${out?'disabled':''} onclick="addCurrent(true)">Buy now</button></div>
  <div style="margin-top:24px">
- <div class="benefit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h11v10H3zM14 10h4l3 3v4h-7z"/><circle cx="7" cy="19" r="2"/><circle cx="17" cy="19" r="2"/></svg>Free delivery on orders over ₦150,000</div>
+ <div class="benefit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h11v10H3zM14 10h4l3 3v4h-7z"/><circle cx="7" cy="19" r="2"/><circle cx="17" cy="19" r="2"/></svg>Local delivery in Hong, Adamawa State, confirmed by phone or WhatsApp</div>
  <div class="benefit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6Z"/><path d="m9 12 2 2 4-4"/></svg>1 year warranty included</div>
  <div class="benefit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>Sealed, genuine device with receipt</div></div>
  </div></div>
@@ -106,7 +106,7 @@ window.addCurrent=buyNow=>{pushBag(current,sel.colour,sel.storage,sel.qty);if(bu
 const subtotal=()=>bag.reduce((a,i)=>a+i.price*i.qty,0);
 function openBag(){const sub=subtotal(),pct=Math.min(100,sub/FREE*100);
  $('#sheet').innerHTML=`<div class="sheetHandle" aria-hidden="true"></div><div class="sheetHead"><h2>Your bag <span>${bag.reduce((a,i)=>a+i.qty,0)} ${bag.reduce((a,i)=>a+i.qty,0)===1?'item':'items'}</span></h2><button class="closeBtn" onclick="closeSheet()" aria-label="Close bag">${closeIcon}</button></div>
- ${bag.length?`<p class="freeMsg">${sub>=FREE?'<b>Free delivery unlocked</b>':`Add <b>${money(FREE-sub)}</b> more for free delivery`}</p>
+ ${bag.length?`<p class="freeMsg">${sub>=FREE?'<b>Free local delivery unlocked</b>':`Add <b>${money(FREE-sub)}</b> more for free local delivery`}</p>
  <div class="progress"><i style="width:${pct}%"></i></div>
  ${bag.map((i,x)=>`<div class="bagRow"><div class="bagThumb"><img src="${esc(imgSrc(i.image))}" alt=""></div>
  <div class="bagInfo"><b>${esc(i.name)}</b><div class="muted">${esc(i.colour)}${i.storage?' · '+esc(i.storage):''}</div>
@@ -167,9 +167,9 @@ const deliveryFee=()=>{const sub=subtotal();
  if(co.delivery==='pickup')return 0;if(sub>=FREE)return 0;
  return co.delivery==='express'?8500:4500;};
 function drawDelivery(){const opts=[
- ['standard','Standard delivery','2 to 4 working days',subtotal()>=FREE?'Free':'₦4,500'],
- ['express','Express delivery','Next working day',subtotal()>=FREE?'Free':'₦8,500'],
- ['pickup','Store pickup','Hong Main Market, Hong, Adamawa State. Ready in 2 hours','Free']];
+ ['standard','Local delivery','Hong and Adamawa State. Timing confirmed by phone or WhatsApp',subtotal()>=FREE?'Free':'₦4,500'],
+ ['express','Priority local delivery','Hong area. Timing confirmed by phone or WhatsApp',subtotal()>=FREE?'Free':'₦8,500'],
+ ['pickup','Store pickup','Hong Main Market, Hong, Adamawa State. We will confirm by phone or WhatsApp when ready','Free']];
  $('#deliveryOpts').innerHTML=opts.map(([v,l,n,f])=>`<button class="optionRow ${co.delivery===v?'on':''}" onclick="co.delivery='${v}';drawDelivery();updateTotals()">
  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h11v10H3zM14 10h4l3 3v4h-7z"/><circle cx="7" cy="19" r="2"/><circle cx="17" cy="19" r="2"/></svg>
  <span><b>${l}</b><small>${n}</small></span><span class="fee">${f}</span></button>`).join('');}
@@ -179,7 +179,7 @@ function drawPayment(){const opts=[['coming-soon','Card payment','Gateway coming
  $('#payBody').innerHTML=co.payment==='transfer'
  ?`<div class="noteBox">Transfer details will be confirmed on your phone or WhatsApp number after you place your order. Do not pay until we confirm your order.</div>`
  :co.payment==='delivery'
- ?`<div class="noteBox">Pay on delivery. Please keep your phone and WhatsApp reachable so we and the rider can find you.</div>`
+ ?`<div class="noteBox">Pay on delivery. Please keep your phone and WhatsApp reachable so we can confirm the delivery time and find you in Hong, Adamawa State.</div>`
  :`<div class="noteBox"><b>Payment gateway coming soon.</b><br>Card checkout is not live yet. Choose transfer confirmation or pay on delivery, then place your order.</div>`;
 }
 window.drawPayment=drawPayment;
