@@ -16,7 +16,7 @@ export default async function handler(req, res) {
       const i = s.products.findIndex(x => x.id === clean.id);
       if (i >= 0) s.products[i] = clean; else s.products.unshift(clean);
     } else if (a === 'deleteProduct') s.products = s.products.filter(x => x.id !== req.body.id);
-    else if (a === 'orderStatus') { const o = s.orders.find(x => x.id === req.body.id); if (o) o.status = String(req.body.status || o.status); }
+    else if (a === 'orderStatus') { const o = s.orders.find(x => x.id === req.body.id); if (o && ['pending','paid','shipped','delivered','cancelled'].includes(req.body.status)) o.status = req.body.status; }
     else return res.status(400).json({ error: 'Unknown action.' });
     const r = await save(s); res.json({ ok: true, products: s.products, orders: s.orders, persisted: r.persisted });
   } catch (e) { res.status(500).json({ error: e.message }); }

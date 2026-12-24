@@ -2,13 +2,20 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pulse — Phone Shop</title>
 <meta name="description" content="Pulse phone shop. Latest phones and accessories, delivered across Nigeria.">
+<meta name="theme-color" content="#0a0a0b">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css"></head>
 <body>
 <div class="shell">
 <header class="top">
   <button class="brand" onclick="home()" aria-label="Pulse home"><span class="storeMark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 10v10h16V10M3 6l1.5-3h15L21 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0Z"/><path d="M9 20v-6h6v6"/></svg></span><b>Pulse<i>.</i></b></button>
-  <button class="searchBtn" onclick="shopView(true)" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+  <nav class="topNav" aria-label="Main">
+    <button onclick="home()">Home</button>
+    <button onclick="shopView()">Shop</button>
+    <button onclick="shopView(false,'accessories')">Accessories</button>
+    <button onclick="admin()">Admin</button>
+  </nav>
+  <button class="searchBtn" onclick="shopView(true)" aria-label="Search products"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
 </header>
 <main id="homeView">
   <section class="hero" id="hero"></section>
@@ -20,14 +27,19 @@
   <section class="reveal"><div class="secHead"><div><h2>New arrivals</h2><p>The latest flagships, in stock today</p></div><button class="seeAll" onclick="shopView()">See all</button></div><div class="rail" id="phones"></div></section>
   <section class="promo reveal"><small>STUDENT WEEK</small><h2>Extra 5% off with code STUDENT5</h2><p>Use WELCOME10 for 10% off your first order. Free delivery over ₦150,000.</p><button onclick="shopView()">Start shopping</button></section>
   <section class="reveal"><div class="secHead"><div><h2 class="accTitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15v-2a8 8 0 0 1 16 0v2"/><rect x="2" y="14" width="6" height="8" rx="2"/><rect x="16" y="14" width="6" height="8" rx="2"/></svg>Accessories</h2><p>Buds, watches, chargers and cases</p></div><button class="seeAll" onclick="shopView(false,'accessories')">See all</button></div><div class="rail" id="accessories"></div></section>
-  <footer><b>Pulse.</b><p>Phones and accessories, delivered across Nigeria.</p></footer>
+  <footer>
+    <div><b>Pulse.</b><p>Phones and accessories, delivered across Nigeria.</p>
+    <p class="footNote">Online card payment is coming soon. For now, place your order and we will reach you by phone or WhatsApp to confirm payment and delivery.</p></div>
+    <div class="footLinks"><b>Shop</b><button onclick="shopView(false,'phones')">Phones</button><button onclick="shopView(false,'accessories')">Accessories</button><button onclick="openBag()">Your bag</button></div>
+    <div class="footLinks"><b>Help</b><span>Free delivery over ₦150,000</span><span>1 year warranty on phones</span><span>Pay on delivery in Lagos and Abuja</span><button onclick="admin()">Admin sign in</button></div>
+  </footer>
 </main>
 <main id="shopView" hidden></main>
 <main id="detailView" hidden></main>
 <main id="checkoutView" hidden></main>
 <main id="adminView" hidden></main>
 </div>
-<div id="sheetWrap" hidden><div class="dim" data-close></div><div class="sheet" id="sheet" role="dialog" aria-label="Your bag"></div></div>
+<div id="sheetWrap" hidden><div class="dim" data-close></div><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Your bag"></div></div>
 <nav class="bottomNav"><div class="navInner">
   <button data-nav="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 11 9-8 9 8v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1Z"/></svg><span>Home</span></button>
   <button data-nav="shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Shop</span></button>
