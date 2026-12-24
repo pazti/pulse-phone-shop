@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pulse — Phone Shop</title><meta name="description" content="Pulse phone shop. Latest phones and accessories, delivered across Nigeria.">
+<link rel="stylesheet" href="/styles.css"></head><body>
+<header class="top"><button class="icon" id="adminBtn" aria-label="Admin">⚙</button><div class="title">SHOP</div>
+<button class="icon bagBtn" aria-label="Bag">🛍<span id="bagCount" class="badge">0</span></button></header>
+<main id="shopView">
+<section class="hero" id="hero"></section><div class="dots" id="dots"></div>
+<div class="search"><input id="q" placeholder="Search phones and accessories"></div>
+<section class="reveal"><h2>New Arrivals</h2><div class="rail" id="phones"></div></section>
+<section class="reveal"><h2>Accessories</h2><div class="rail" id="accessories"></div></section>
+<section class="promise reveal"><h2>Why Pulse</h2><div class="grid3">
+<div><b>Genuine devices</b><p>Sealed phones with warranty support.</p></div>
+<div><b>Fast delivery</b><p>Standard, express or store pickup at checkout.</p></div>
+<div><b>Free delivery</b><p>On orders from ₦500,000.</p></div></div></section>
+<footer>Pulse Phone Shop · Checkout is in demo mode, no real payment is taken yet.</footer>
+</main>
+<main id="checkoutView" hidden></main>
+<main id="adminView" hidden></main>
+<div id="sheetWrap" hidden><div class="dim" data-close></div><div class="sheet" id="sheet"></div></div>
+<div id="modalWrap" hidden><div class="dim" data-close-modal></div><div class="modal" id="modal"></div></div>
+<nav class="bottomNav"><button data-nav="home" class="on">⌂<span>Home</span></button><button data-nav="shop">▦<span>Shop</span></button><button data-nav="compare">⇄<span>Compare</span></button><button data-nav="admin">⚙<span>Admin</span></button><button class="bagPill bagBtn">Bag · <b id="bagTotal">₦0</b></button></nav>
+<script src="/app.js"></script></body></html>
