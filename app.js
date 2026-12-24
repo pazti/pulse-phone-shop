@@ -1,73 +1,297 @@
 const $=s=>document.querySelector(s), money=n=>'₦'+Number(n||0).toLocaleString('en-NG');
-let products=[],bag=JSON.parse(localStorage.getItem('pulseBag')||'[]'),slide=0,current=null,sel={};
-const slides=[['Your next phone, without the wahala','Genuine devices, clear prices and delivery across Nigeria.','Shop new arrivals'],['Free delivery from ₦500,000','Add your phone and accessories, watch the bag progress fill.','Start shopping'],['Accessories that finish the setup','Cases, chargers and audio, stocked beside every phone.','See accessories']];
-function hero(){const s=slides[slide];$('#hero').innerHTML=`<div><h1>${s[0]}</h1><p>${s[1]}</p><button class="cta" onclick="document.getElementById('phones').scrollIntoView({behavior:'smooth'})">${s[2]} →</button></div>`;
-$('#dots').innerHTML=slides.map((_,i)=>`<i class="${i===slide?'on':''}"></i>`).join('');}
-setInterval(()=>{slide=(slide+1)%slides.length;hero()},5200);hero();
-async function load(){try{const r=await fetch('/api/state');const d=await r.json();products=d.products||[]}catch{products=[]}render()}
-function card(p){return `<button class="card" onclick="openProduct('${p.id}')"><div class="tile">${p.badge?`<span class="tag">${p.badge}</span>`:''}${p.image?`<img src="${p.image}" alt="${p.name}">`:'<div class="phoneArt"></div>'}</div><h3>${p.name}</h3><div class="muted">${(p.storage||[]).join(' · ')||p.category} ${p.stock<=0?'· Out of stock':''}</div><div class="price">${money(p.price)}</div></button>`}
-function render(){const q=($('#q').value||'').toLowerCase();const list=products.filter(p=>p.name.toLowerCase().includes(q));
-const ph=list.filter(p=>p.category!=='accessories'),ac=list.filter(p=>p.category==='accessories');
-$('#phones').innerHTML=ph.length?ph.map(card).join(''):'<div class="empty">Catalogue being stocked. New phones will appear here as soon as admin adds them.</div>';
-$('#accessories').innerHTML=ac.length?ac.map(card).join(''):'<div class="empty">Accessories coming soon.</div>';bagUI();
-document.querySelectorAll('.reveal').forEach(el=>new IntersectionObserver(e=>e.forEach(x=>x.isIntersecting&&x.target.classList.add('in'))).observe(el));}
-$('#q').oninput=render;
-function bagUI(){const n=bag.reduce((a,i)=>a+i.qty,0),t=bag.reduce((a,i)=>a+i.price*i.qty,0);$('#bagCount').textContent=n;$('#bagTotal').textContent=money(t);localStorage.setItem('pulseBag',JSON.stringify(bag))}
-window.openProduct=id=>{current=products.find(p=>p.id===id);sel={colour:(current.colours||['Black'])[0],storage:(current.storage||[])[0]||'',qty:1};drawProduct();$('#modalWrap').hidden=false};
-function drawProduct(){const p=current;$('#modal').innerHTML=`<div class="tile" style="height:280px">${p.image?`<img src="${p.image}">`:'<div class="phoneArt"></div>'}</div><h2>${p.name}</h2><p class="muted">${p.blurb||''}</p><div class="price" style="font-size:22px">${money(p.price)}</div>
-<label>Colour</label><div class="chips">${(p.colours||['Black']).map(c=>`<button class="chip ${sel.colour===c?'on':''}" onclick="sel.colour='${c}';drawProduct()">${c}</button>`).join('')}</div>
-${p.storage?.length?`<label>Storage</label><div class="chips">${p.storage.map(c=>`<button class="chip ${sel.storage===c?'on':''}" onclick="sel.storage='${c}';drawProduct()">${c}</button>`).join('')}</div>`:''}
-<label>Quantity</label><div class="qty" style="margin:8px 0"><button onclick="sel.qty=Math.max(1,sel.qty-1);drawProduct()">−</button><b>${sel.qty}</b><button onclick="sel.qty=Math.min(10,sel.qty+1);drawProduct()">+</button></div>
-<button class="pill white" ${p.stock<=0?'disabled':''} onclick="addBag()">${p.stock<=0?'Out of stock':'Add to bag'}</button><button class="pill outline" onclick="closeModal()">Keep shopping</button>`}
-window.closeModal=()=>$('#modalWrap').hidden=true;document.querySelector('[data-close-modal]').onclick=closeModal;
-window.addBag=()=>{bag.push({id:current.id,name:current.name,price:current.price,...sel});bagUI();closeModal();openBag()};
-function openBag(){const sub=bag.reduce((a,i)=>a+i.price*i.qty,0),pct=Math.min(100,sub/500000*100);
-$('#sheet').innerHTML=`<h2 style="margin-top:0">Cart</h2><div class="accent">${sub>=500000?'Free delivery unlocked':'Free delivery from ₦500,000'}</div><div class="progress" style="margin:10px 0 4px"><i style="width:${pct}%"></i></div><div class="row muted"><span>${money(sub)}</span><span>₦500,000</span></div>
-${bag.length?bag.map((i,x)=>`<div class="row"><div><b>${i.name}</b><div class="muted">${i.colour} ${i.storage}</div></div><div style="text-align:right"><b>${money(i.price*i.qty)}</b><div class="qty"><button onclick="chg(${x},-1)">−</button>${i.qty}<button onclick="chg(${x},1)">+</button><button onclick="chg(${x},-99)">🗑</button></div></div></div>`).join(''):'<p class="muted">Your bag is empty.</p>'}
-<div class="row"><span>Subtotal</span><b>${money(sub)}</b></div><div class="row muted"><span>Shipping</span><span>…</span></div><div class="row muted"><span>Tax</span><span>…</span></div>
-<button class="pill white" ${bag.length?'':'disabled'} onclick="checkout()">Checkout</button><button class="pill outline" onclick="closeSheet()">Keep shopping</button>`;$('#sheetWrap').hidden=false}
-window.chg=(x,d)=>{if(d===-99||bag[x].qty+d<1)bag.splice(x,1);else bag[x].qty+=d;bagUI();openBag()};
-window.closeSheet=()=>$('#sheetWrap').hidden=true;document.querySelector('[data-close]').onclick=closeSheet;
+const imgSrc=u=>(window.PULSE_ASSETS&&window.PULSE_ASSETS[u])||u||'';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let products=[],bag=[];try{bag=JSON.parse(localStorage.getItem('pulseBag')||'[]')}catch{bag=[]}
+let slide=0,current=null,sel={},shopFilter='all',shopSort='featured',promoApplied='',discountPct=0;
+const FREE=150000;
+const bagIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 8h15l-1.5 9h-12L5 3H2"/><circle cx="9" cy="20" r="1.4" fill="currentColor"/><circle cx="17" cy="20" r="1.4" fill="currentColor"/></svg>';
+const slides=[
+ {kicker:'Launch offer',title:'iPhone 16 Pro.<br>Titanium. Pro. Yours.',sub:'Save ₦250,000 this week. Free delivery over ₦150,000.',cta:'Shop iPhone',from:'From ₦1,850,000',img:'/assets/iphone16pro.png',id:'iphone-16-pro'},
+ {kicker:'Galaxy AI inside',title:'Galaxy S25 Ultra.<br>200MP. S Pen. No limits.',sub:'Trade in your old phone and pay the difference.',cta:'Shop Samsung',from:'From ₦1,720,000',img:'/assets/s25ultra.png',id:'galaxy-s25-ultra'},
+ {kicker:'Accessories from ₦18,500',title:'Sound that shuts<br>the world out.',sub:'Pulse Buds Pro with adaptive noise cancelling.',cta:'Shop accessories',from:'From ₦68,500',img:'/assets/earbuds.png',id:'pulse-buds-pro'}];
+function hero(){const s=slides[slide];
+ $('#hero').innerHTML=`<div class="heroCopy"><span class="kicker">${s.kicker}</span><h1>${s.title}</h1><p>${s.sub}</p>
+ <div class="heroActions"><button class="heroCta" onclick="openProduct('${s.id}')">${s.cta} →</button><span class="heroFrom">${s.from}</span></div>
+ <div class="heroDots">${slides.map((_,i)=>`<button aria-label="Slide ${i+1}" class="${i===slide?'on':''}" onclick="goSlide(${i})"></button>`).join('')}</div></div>
+ <div class="heroImg"><img src="${imgSrc(s.img)}" alt=""></div>`;}
+window.goSlide=i=>{slide=i;hero()};
+setInterval(()=>{if(!$('#homeView').hidden){slide=(slide+1)%slides.length;hero()}},5200);hero();
+async function load(){try{const r=await fetch('/api/state');const d=await r.json();products=(d.products||[]).sort((a,b)=>(a.sort||99)-(b.sort||99))}catch{products=[]}renderHome()}
+const storageLabel=p=>{const s=(p.storage||[])[0];return s?(typeof s==='string'?s:s.label):''};
+function card(p){const out=p.stock<=0;
+ return `<div class="card"><button style="all:unset;cursor:pointer;display:block;width:100%" onclick="openProduct('${p.id}')">
+ <div class="tile">${p.badge?`<span class="tag">${esc(p.badge)}</span>`:''}${out?'<span class="stockTag out">Sold out</span>':p.stock<=10?`<span class="stockTag">Only ${p.stock} left</span>`:''}
+ <img src="${esc(imgSrc(p.image))}" alt="${esc(p.name)}" loading="lazy"></div>
+ <div class="cardBody"><div class="cardTop"><h3>${esc(p.name)}</h3>${p.rating?`<span class="rating"><b>★</b> ${p.rating}</span>`:''}</div>
+ <div class="muted">${esc(p.brand||'')}${storageLabel(p)?' · from '+esc(storageLabel(p)):''}</div>
+ <div class="priceLine">${money(p.price)}${p.compareAt>p.price?`<s>${money(p.compareAt)}</s>`:''}</div></div></button>
+ <button class="addBtn" ${out?'disabled':''} onclick="quickAdd('${p.id}')">${bagIcon}${out?'Sold out':'Add to bag'}</button></div>`}
+function renderHome(){
+ const ph=products.filter(p=>p.category!=='accessories'),ac=products.filter(p=>p.category==='accessories');
+ $('#phones').innerHTML=ph.length?ph.map(card).join(''):'<p class="muted">Catalogue loading…</p>';
+ $('#accessories').innerHTML=ac.length?ac.map(card).join(''):'<p class="muted">Accessories coming soon.</p>';
+ bagUI();observeReveals();}
+function observeReveals(){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.08});
+ document.querySelectorAll('.reveal:not(.in)').forEach(el=>io.observe(el));}
+function show(view){['homeView','shopView','detailView','checkoutView','adminView'].forEach(v=>$('#'+v).hidden=v!==view);
+ document.querySelectorAll('[data-nav]').forEach(b=>b.classList.toggle('on',
+  (view==='homeView'&&b.dataset.nav==='home')||(view==='shopView'&&b.dataset.nav==='shop')||(view==='adminView'&&b.dataset.nav==='admin')));
+ scrollTo({top:0,behavior:'instant'});}
+window.home=()=>{show('homeView');load()};
+window.shopView=(focus,filter)=>{if(filter)shopFilter=filter;show('shopView');drawShop();
+ if(focus)setTimeout(()=>{const q=$('#shopQ');if(q)q.focus()},60);};
+function drawShop(){const v=$('#shopView');
+ v.innerHTML=`<div class="viewHead"><button class="backBtn" onclick="home()">←</button><h2>Shop all</h2></div>
+ <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="shopQ" placeholder="Search phones, brands and accessories"></div>
+ <div class="filterRow">${[['all','All'],['phones','Phones'],['accessories','Accessories']].map(([f,l])=>`<button class="chip ${shopFilter===f?'on':''}" onclick="shopFilter='${f}';drawShop()">${l}</button>`).join('')}
+ <select class="sortSel" id="sortSel" onchange="shopSort=this.value;drawShopGrid()">
+ ${[['featured','Featured'],['low','Price low to high'],['high','Price high to low'],['rated','Top rated']].map(([s,l])=>`<option value="${s}" ${shopSort===s?'selected':''}>${l}</option>`).join('')}</select></div>
+ <p class="muted" id="shopCount"></p><div class="grid" id="shopGrid"></div>`;
+ $('#shopQ').oninput=drawShopGrid;drawShopGrid();}
+window.drawShop=drawShop;
+window.drawShopGrid=()=>{const q=($('#shopQ')?.value||'').toLowerCase();
+ let list=products.filter(p=>(shopFilter==='all'||p.category===shopFilter)&&((p.name+' '+(p.brand||'')).toLowerCase().includes(q)));
+ if(shopSort==='low')list=[...list].sort((a,b)=>a.price-b.price);
+ if(shopSort==='high')list=[...list].sort((a,b)=>b.price-a.price);
+ if(shopSort==='rated')list=[...list].sort((a,b)=>(b.rating||0)-(a.rating||0));
+ $('#shopCount').textContent=list.length+' products';
+ $('#shopGrid').innerHTML=list.length?list.map(card).join(''):'<p class="muted">No products match that search.</p>';};
+function bagUI(){const n=bag.reduce((a,i)=>a+i.qty,0);
+ const c=$('#bagCount');c.textContent=n;c.hidden=n===0;
+ localStorage.setItem('pulseBag',JSON.stringify(bag));}
+const unitPrice=(p,storage)=>{const o=(p.storage||[]).find(x=>(typeof x==='string'?x:x.label)===storage);
+ return Number(p.price)+(o&&typeof o==='object'?Number(o.delta)||0:0);};
+window.quickAdd=id=>{const p=products.find(x=>x.id===id);if(!p||p.stock<=0)return;
+ const storage=storageLabel(p),colour=(p.colours||['Black'])[0];
+ pushBag(p,colour,storage,1);openBag();};
+function pushBag(p,colour,storage,qty){const price=unitPrice(p,storage);
+ const ex=bag.find(i=>i.id===p.id&&i.colour===colour&&i.storage===storage);
+ if(ex)ex.qty=Math.min(10,ex.qty+qty);
+ else bag.push({id:p.id,name:p.name,brand:p.brand||'',image:p.image||'',colour,storage,qty,price});
+ bagUI();}
+window.openProduct=id=>{current=products.find(p=>p.id===id);if(!current){shopView();return}
+ sel={colour:(current.colours||['Black'])[0],storage:storageLabel(current),qty:1};
+ show('detailView');drawDetail();};
+function drawDetail(){const p=current,price=unitPrice(p,sel.storage),out=p.stock<=0;
+ const related=products.filter(x=>x.id!==p.id&&x.category===p.category).slice(0,6);
+ $('#detailView').innerHTML=`<div class="viewHead"><button class="backBtn" onclick="home()">←</button></div>
+ <div class="detailGrid"><div class="detailTile">${p.badge?`<span class="tag">${esc(p.badge)}</span>`:''}<img src="${esc(imgSrc(p.image))}" alt="${esc(p.name)}"></div>
+ <div><div class="detailBrand">${esc(p.brand||'')}</div><h2>${esc(p.name)}</h2>
+ <div class="muted">${p.rating?`<span class="rating"><b>★</b> ${p.rating}</span> · `:''}${out?'Sold out':p.stock+' in stock'}</div>
+ <div class="detailPrice">${money(price)}${p.compareAt>p.price?` <s>${money(p.compareAt)}</s>`:''}</div>
+ <div class="muted">or ${money(Math.round(price/12))} a month for 12 months</div>
+ <p class="muted" style="line-height:1.6;margin-top:16px">${esc(p.blurb||'')}</p>
+ <label class="lab">Colour</label><div class="filterRow" style="margin:0">${(p.colours||['Black']).map(c=>`<button class="chip ${sel.colour===c?'on':''}" onclick="sel.colour='${esc(c)}';drawDetail()">${esc(c)}</button>`).join('')}</div>
+ ${(p.storage||[]).length?`<label class="lab">Storage</label><div class="storageTiles">${p.storage.map(o=>{const l=typeof o==='string'?o:o.label;return `<button class="${sel.storage===l?'on':''}" onclick="sel.storage='${esc(l)}';drawDetail()"><b>${esc(l)}</b><small>${money(unitPrice(p,l))}</small></button>`}).join('')}</div>`:''}
+ <label class="lab">Quantity</label><div class="qty"><button onclick="sel.qty=Math.max(1,sel.qty-1);drawDetail()">−</button><b>${sel.qty}</b><button onclick="sel.qty=Math.min(10,sel.qty+1);drawDetail()">+</button></div>
+ <div class="detailActions"><button class="pill lime" ${out?'disabled':''} onclick="addCurrent(false)">${out?'Sold out':'Add to bag · '+money(price*sel.qty)}</button>
+ <button class="pill white" ${out?'disabled':''} onclick="addCurrent(true)">Buy now</button></div>
+ <div style="margin-top:24px">
+ <div class="benefit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h11v10H3zM14 10h4l3 3v4h-7z"/><circle cx="7" cy="19" r="2"/><circle cx="17" cy="19" r="2"/></svg>Free delivery on orders over ₦150,000</div>
+ <div class="benefit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6Z"/><path d="m9 12 2 2 4-4"/></svg>1 year warranty included</div>
+ <div class="benefit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>Sealed, genuine device with receipt</div></div>
+ </div></div>
+ ${related.length?`<section><div class="secHead"><div><h2>You may also like</h2></div></div><div class="rail">${related.map(card).join('')}</div></section>`:''}`;}
+window.drawDetail=drawDetail;
+window.addCurrent=buyNow=>{pushBag(current,sel.colour,sel.storage,sel.qty);if(buyNow)checkout();else openBag();};
+const subtotal=()=>bag.reduce((a,i)=>a+i.price*i.qty,0);
+function openBag(){const sub=subtotal(),pct=Math.min(100,sub/FREE*100);
+ $('#sheet').innerHTML=`<div class="sheetHead"><h2>Your bag <span>${bag.reduce((a,i)=>a+i.qty,0)} items</span></h2><button class="closeBtn" onclick="closeSheet()">✕</button></div>
+ ${bag.length?`<p class="freeMsg">${sub>=FREE?'<b>Free delivery unlocked</b>':`Add <b>${money(FREE-sub)}</b> more for free delivery`}</p>
+ <div class="progress"><i style="width:${pct}%"></i></div>
+ ${bag.map((i,x)=>`<div class="bagRow"><div class="bagThumb"><img src="${esc(imgSrc(i.image))}" alt=""></div>
+ <div class="bagInfo"><b>${esc(i.name)}</b><div class="muted">${esc(i.colour)}${i.storage?' · '+esc(i.storage):''}</div>
+ <div class="qty" style="padding:4px"><button onclick="chg(${x},-1)">−</button><b>${i.qty}</b><button onclick="chg(${x},1)">+</button></div>
+ <button class="removeBtn" onclick="chg(${x},-99)">Remove</button></div>
+ <b>${money(i.price*i.qty)}</b></div>`).join('')}
+ <div class="totals"><div class="row"><span>Subtotal</span><b>${money(sub)}</b></div>
+ <div class="row muted"><span>Delivery</span><span class="dotsVal">…</span></div>
+ <div class="row muted"><span>Taxes</span><span class="dotsVal">…</span></div>
+ <div class="row total"><span>Estimated total</span><span>${money(sub)}</span></div></div>
+ <button class="pill white" style="margin-top:16px" onclick="checkout()">🔒 Checkout</button>
+ <button class="pill" style="background:none;color:#f5f5f2" onclick="closeSheet()">Continue shopping</button>`
+ :`<div class="emptyBag"><div class="circle">${bagIcon}</div><h3>Your bag is empty</h3><p class="muted">Add a phone or accessory to get started.</p>
+ <button class="pill white" onclick="closeSheet();shopView()">Continue shopping</button></div>`}`;
+ $('#sheetWrap').hidden=false;document.body.style.overflow='hidden';}
+window.openBag=openBag;
+window.chg=(x,d)=>{if(d===-99||bag[x].qty+d<1)bag.splice(x,1);else bag[x].qty=Math.min(10,bag[x].qty+d);bagUI();openBag();};
+window.closeSheet=()=>{$('#sheetWrap').hidden=true;document.body.style.overflow='';};
+document.querySelector('[data-close]').onclick=closeSheet;
 document.querySelectorAll('.bagBtn').forEach(b=>b.onclick=openBag);
-window.checkout=()=>{closeSheet();$('#shopView').hidden=true;$('#adminView').hidden=true;const v=$('#checkoutView');v.hidden=false;const sub=bag.reduce((a,i)=>a+i.price*i.qty,0);
-v.innerHTML=`<button class="cta" onclick="home()">← Back</button><h2>CHECKOUT</h2><div class="panel"><b>Order details (${bag.reduce((a,i)=>a+i.qty,0)})</b>
-<div class="row"><span>Subtotal</span><b>${money(sub)}</b></div><div class="row muted"><span>Shipping</span><span id="shipVal">…</span></div><div class="row"><b>Total due</b><b id="totalVal">…</b></div>
-<label>Promo code</label><input class="field" id="promo" placeholder="WELCOME10"></div>
-<div class="panel"><h3>Shipping address</h3><label>Full name</label><input class="field" id="cname"><label>Phone</label><input class="field" id="cphone"><label>Address</label><input class="field" id="caddr" placeholder="Street, city, state"></div>
-<div class="panel"><h3>Delivery method</h3><select class="field" id="delivery"><option value="">Choose delivery</option><option value="standard">Standard delivery</option><option value="express">Express delivery · ₦15,000</option><option value="pickup">Store pickup · Free</option></select>
-<h3>Payment method</h3><p class="muted">Demo checkout. No real payment is taken until a payment provider is configured.</p><label>Card number (demo)</label><input class="field" id="card" placeholder="4242 4242 4242 4242"></div>
-<p class="muted" style="text-align:center;font-size:11px">By completing purchase you agree to Pulse terms.</p>
-<button class="pill white" id="payBtn" disabled onclick="pay()">Complete purchase</button><p id="payMsg" class="muted"></p>`;
-const upd=()=>{const d=$('#delivery').value,ready=$('#cname').value&&$('#caddr').value&&d&&$('#card').value.length>=12;$('#payBtn').disabled=!ready;
-if(d){const ship=d==='express'?15000:d==='pickup'?0:(sub>=500000?0:8000);$('#shipVal').textContent=money(ship);$('#totalVal').textContent=money(sub+ship)}};
-v.querySelectorAll('input,select').forEach(e=>e.oninput=upd);scrollTo(0,0)};
-window.home=()=>{$('#checkoutView').hidden=true;$('#adminView').hidden=true;$('#shopView').hidden=false;load()};
-window.pay=async()=>{$('#payBtn').disabled=true;$('#payMsg').textContent='Placing order…';
-const r=await fetch('/api/orders',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({items:bag,customer:{name:$('#cname').value,phone:$('#cphone').value,address:$('#caddr').value},delivery:$('#delivery').value,promo:$('#promo').value.trim().toUpperCase()})});
-const d=await r.json();if(!r.ok){$('#payMsg').textContent=d.error;$('#payBtn').disabled=false;return}
-bag=[];bagUI();$('#checkoutView').innerHTML=`<div class="panel" style="text-align:center;padding:44px"><div style="font-size:44px">✓</div><h2>Order complete</h2><p class="muted">Order ${d.order.id} · ${money(d.order.total)} · ${d.order.status}</p><button class="pill white" onclick="home()">Continue shopping</button></div>`};
+let co={delivery:'standard',payment:'card',open:true};
+window.checkout=()=>{closeSheet();show('checkoutView');promoApplied='';discountPct=0;drawCheckout();};
+function drawCheckout(){const sub=subtotal(),count=bag.reduce((a,i)=>a+i.qty,0);
+ $('#checkoutView').innerHTML=`<div class="checkoutWrap">
+ <div class="viewHead"><button class="backBtn" onclick="home()">←</button><h2>Checkout</h2>
+ <span class="secureNote"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Secure checkout</span></div>
+ <div class="panel"><button class="panelHead" onclick="co.open=!co.open;drawCheckoutKeep()"><h3>Order details (${count})</h3><span class="chev ${co.open?'open':''}">⌄</span></button>
+ <div id="orderRows" ${co.open?'':'hidden'}>${bag.map(i=>`<div class="orderRow"><div class="orderThumb"><img src="${esc(imgSrc(i.image))}" alt=""></div>
+ <div style="flex:1"><b style="font-size:14px">${esc(i.name)}</b><div class="muted small">${esc(i.colour)}${i.storage?' · '+esc(i.storage):''} · Qty ${i.qty}</div></div><b>${money(i.price*i.qty)}</b></div>`).join('')}</div></div>
+ <div class="panel"><h3>Promo code</h3><div class="promoRow"><input class="field" id="promo" placeholder="Try WELCOME10"><button onclick="applyPromo()">Apply</button></div><p class="msg" id="promoMsg"></p></div>
+ <div class="panel"><h3>Delivery address</h3><div class="formGrid">
+ <label>Full name<input class="field" id="cname" autocomplete="name"></label>
+ <label>Email<input class="field" id="cemail" type="email" autocomplete="email"></label>
+ <label>Phone<input class="field" id="cphone" autocomplete="tel"></label>
+ <label>Street address<input class="field" id="caddr" autocomplete="street-address"></label>
+ <label>City<input class="field" id="ccity"></label>
+ <label>State<input class="field" id="cstate"></label></div></div>
+ <div class="panel"><h3>Delivery method</h3><div id="deliveryOpts"></div></div>
+ <div class="panel"><h3>Payment</h3><div class="payTiles" id="payTiles"></div><div id="payBody"></div>
+ <p class="muted small" style="margin-top:12px">No real payment is taken until a payment provider is configured. Your order is recorded for fulfilment.</p></div>
+ <div class="panel"><h3>Totals</h3><div id="totalsBox"></div></div>
+ <button class="pill white" id="payBtn" disabled onclick="pay()">🔒 Complete purchase</button>
+ <p class="helper" id="payHelper"></p></div>`;
+ drawDelivery();drawPayment();
+ document.querySelectorAll('#checkoutView input').forEach(e=>e.oninput=updateTotals);
+ updateTotals();}
+window.drawCheckoutKeep=()=>{const vals={};document.querySelectorAll('#checkoutView input').forEach(e=>vals[e.id]=e.value);
+ const promo=promoApplied;drawCheckout();
+ Object.entries(vals).forEach(([k,v])=>{const e=document.getElementById(k);if(e)e.value=v;});
+ if(promo){$('#promo').value=promo;applyPromo(true);}updateTotals();};
+const deliveryFee=()=>{const sub=subtotal(),disc=Math.round(sub*discountPct/100);
+ if(co.delivery==='pickup')return 0;if(sub-disc>=FREE)return 0;
+ return co.delivery==='express'?8500:4500;};
+function drawDelivery(){const opts=[
+ ['standard','Standard delivery','2 to 4 working days',subtotal()>=FREE?'Free':'₦4,500'],
+ ['express','Express delivery','Next working day',subtotal()>=FREE?'Free':'₦8,500'],
+ ['pickup','Store pickup','Ikeja, Lagos. Ready in 2 hours','Free']];
+ $('#deliveryOpts').innerHTML=opts.map(([v,l,n,f])=>`<button class="optionRow ${co.delivery===v?'on':''}" onclick="co.delivery='${v}';drawDelivery();updateTotals()">
+ <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h11v10H3zM14 10h4l3 3v4h-7z"/><circle cx="7" cy="19" r="2"/><circle cx="17" cy="19" r="2"/></svg>
+ <span><b>${l}</b><small>${n}</small></span><span class="fee">${f}</span></button>`).join('');}
+window.drawDelivery=drawDelivery;
+function drawPayment(){const opts=[['card','Card'],['transfer','Transfer'],['delivery','On delivery']];
+ $('#payTiles').innerHTML=opts.map(([v,l])=>`<button class="${co.payment===v?'on':''}" onclick="co.payment='${v}';drawPayment();updateTotals()">
+ <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>${l}</button>`).join('');
+ $('#payBody').innerHTML=co.payment==='card'
+ ?`<div class="cardGrid"><input class="field" id="card" placeholder="Card number" inputmode="numeric"><input class="field" id="expiry" placeholder="MM/YY"><input class="field" id="cvc" placeholder="CVC" inputmode="numeric"></div>`
+ :co.payment==='transfer'
+ ?`<div class="noteBox">Transfer to Pulse Phone Shop after placing your order. We confirm payment before dispatch and send your receipt by email.</div>`
+ :`<div class="noteBox">Pay on delivery in Lagos and Abuja. Please keep your phone reachable so the rider can find you.</div>`;
+ document.querySelectorAll('#payBody input').forEach(e=>e.oninput=updateTotals);}
+window.drawPayment=drawPayment;
+window.applyPromo=(silent)=>{const code=($('#promo').value||'').trim().toUpperCase();
+ const promos={WELCOME10:10,STUDENT5:5};const m=$('#promoMsg');
+ if(promos[code]){promoApplied=code;discountPct=promos[code];m.className='msg ok';m.textContent=code+' applied. '+discountPct+'% off.';}
+ else{promoApplied='';discountPct=0;if(!silent){m.className='msg err';m.textContent='That code is not valid.';}}
+ updateTotals();};
+function addressReady(){return ['cname','cphone','caddr','ccity','cstate'].every(id=>document.getElementById(id)?.value.trim());}
+function updateTotals(){const box=$('#totalsBox');if(!box)return;
+ const sub=subtotal(),disc=Math.round(sub*discountPct/100),ready=addressReady(),fee=deliveryFee();
+ box.innerHTML=`<div class="row"><span>Subtotal</span><b>${money(sub)}</b></div>
+ ${disc?`<div class="row" style="color:#c8f169"><span>Promo ${esc(promoApplied)}</span><b>−${money(disc)}</b></div>`:''}
+ <div class="row muted"><span>Delivery</span>${ready?`<b style="color:#f5f5f2">${fee===0?'Free':money(fee)}</b>`:'<span class="dotsVal">…</span>'}</div>
+ <div class="row total"><span>Total</span>${ready?`<span>${money(sub-disc+fee)}</span>`:'<span class="dotsVal">…</span>'}</div>`;
+ const cardOk=co.payment!=='card'||($('#card')?.value.replace(/\s/g,'').length>=12);
+ const btn=$('#payBtn');btn.disabled=!(ready&&cardOk&&bag.length);
+ btn.innerHTML='🔒 Complete purchase'+(ready?' · '+money(sub-disc+fee):'');
+ $('#payHelper').textContent=!ready?'Add your delivery address to see delivery and the final total.'
+  :!cardOk?'Add your card details to complete purchase.':'';}
+window.updateTotals=updateTotals;
+window.pay=async()=>{const btn=$('#payBtn');btn.disabled=true;btn.textContent='Placing order…';
+ const customer={name:$('#cname').value,email:$('#cemail').value,phone:$('#cphone').value,
+  address:[$('#caddr').value,$('#ccity').value,$('#cstate').value].filter(Boolean).join(', ')};
+ try{const r=await fetch('/api/orders',{method:'POST',headers:{'content-type':'application/json'},
+  body:JSON.stringify({items:bag,customer,delivery:co.delivery,promo:promoApplied,payment:co.payment})});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||'Order failed');
+  bag=[];bagUI();
+  $('#checkoutView').innerHTML=`<div class="complete"><div class="checkCircle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="m4.5 12.5 5 5 10-11"/></svg></div>
+  <h2>Order complete</h2><p class="muted">Thank you. Order <b style="color:#fff">${esc(d.order.id)}</b> for <b style="color:#fff">${money(d.order.total)}</b> is confirmed.</p>
+  <div class="panel">
+  <div class="benefit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8 12 3 3 8v8l9 5 9-5Z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>We pack and seal your order today.</div>
+  <div class="benefit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h11v10H3zM14 10h4l3 3v4h-7z"/><circle cx="7" cy="19" r="2"/><circle cx="17" cy="19" r="2"/></svg>Delivery updates come by phone and email.</div>
+  <div class="benefit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6Z"/><path d="m9 12 2 2 4-4"/></svg>1 year warranty starts on delivery.</div></div>
+  <button class="pill white" onclick="home()">Continue shopping</button>
+  <button class="pill dark" style="margin-top:12px" onclick="admin()">View order in Admin</button></div>`;
+  scrollTo(0,0);
+ }catch(e){btn.disabled=false;$('#payHelper').textContent=e.message;}};
 /* Admin */
-let token=sessionStorage.getItem('pulseAdmin')||'';
-async function adminApi(body){const r=await fetch('/api/admin',{method:'POST',headers:{'content-type':'application/json','x-admin-token':token},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw new Error(d.error);return d}
-window.admin=async()=>{$('#shopView').hidden=true;$('#checkoutView').hidden=true;const v=$('#adminView');v.hidden=false;
-if(!token){v.innerHTML=`<button class="cta" onclick="home()">← Shop</button><h2>Admin</h2><div class="panel"><label>Admin password</label><input type="password" class="field" id="apw"><button class="pill white" onclick="login()">Sign in</button><p class="muted" id="amsg"></p></div>`;return}
-try{const d=await adminApi({action:'list'});drawAdmin(d)}catch(e){token='';sessionStorage.removeItem('pulseAdmin');admin()}};
-window.login=async()=>{try{const d=await adminApi({action:'login',password:$('#apw').value});token=d.token;sessionStorage.setItem('pulseAdmin',token);admin()}catch(e){$('#amsg').textContent=e.message}};
-function drawAdmin(d){const rev=d.orders.reduce((a,o)=>a+o.total,0);
-$('#adminView').innerHTML=`<button class="cta" onclick="home()">← Shop</button><h2>Admin</h2><p class="muted">${d.backend} · ${d.configured?'persisted':'not configured yet, in memory only. Set Rizzbase env vars in Vercel.'}</p>
-<div class="grid3"><div><b>${d.products.length}</b><p>Products</p></div><div><b>${d.orders.length}</b><p>Orders</p></div><div><b>${money(rev)}</b><p>Order value</p></div></div>
-<div class="panel"><h3>Add or edit product</h3><input type="hidden" id="pid"><label>Name</label><input class="field" id="pname"><label>Category</label><select class="field" id="pcat"><option value="phones">Phones</option><option value="accessories">Accessories</option></select>
-<label>Price ₦</label><input type="number" class="field" id="pprice"><label>Stock</label><input type="number" class="field" id="pstock" value="1"><label>Badge</label><input class="field" id="pbadge" placeholder="NEW">
-<label>Colours, comma separated</label><input class="field" id="pcolours" value="Black"><label>Storage, comma separated</label><input class="field" id="pstorage" placeholder="128GB, 256GB">
-<label>Image URL</label><input class="field" id="pimage"><label>Blurb</label><textarea class="field" id="pblurb"></textarea>
-<button class="pill white" onclick="saveProduct()">Save product</button><p class="muted" id="pmsg"></p></div>
-<div class="panel"><h3>Products</h3>${d.products.length?`<table><tr><th>Name</th><th>Price</th><th>Stock</th><th></th></tr>${d.products.map(p=>`<tr><td>${p.name}</td><td>${money(p.price)}</td><td>${p.stock}</td><td><button class="chip" onclick='editProduct(${JSON.stringify(p)})'>Edit</button> <button class="chip" onclick="delProduct('${p.id}')">Delete</button></td></tr>`).join('')}</table>`:'<p class="muted">No products yet. Demo items were removed.</p>'}</div>
-<div class="panel"><h3>Orders</h3>${d.orders.length?`<table><tr><th>Order</th><th>Customer</th><th>Total</th><th>Status</th></tr>${d.orders.map(o=>`<tr><td>${o.id}<div class="muted">${o.items.map(i=>i.name+' ×'+i.qty).join(', ')}</div></td><td>${o.customer.name}<div class="muted">${o.customer.phone||''}</div></td><td>${money(o.total)}</td><td><select onchange="orderStatus('${o.id}',this.value)">${['pending payment','paid','shipped','delivered','cancelled'].map(s=>`<option ${o.status===s?'selected':''}>${s}</option>`).join('')}</select></td></tr>`).join('')}</table>`:'<p class="muted">No orders yet.</p>'}</div>`}
-window.editProduct=p=>{$('#pid').value=p.id;$('#pname').value=p.name;$('#pcat').value=p.category;$('#pprice').value=p.price;$('#pstock').value=p.stock;$('#pbadge').value=p.badge||'';$('#pcolours').value=(p.colours||[]).join(', ');$('#pstorage').value=(p.storage||[]).join(', ');$('#pimage').value=p.image||'';$('#pblurb').value=p.blurb||'';scrollTo(0,300)};
-window.saveProduct=async()=>{try{const d=await adminApi({action:'saveProduct',product:{id:$('#pid').value||undefined,name:$('#pname').value,category:$('#pcat').value,price:$('#pprice').value,stock:$('#pstock').value,badge:$('#pbadge').value,colours:$('#pcolours').value.split(',').map(s=>s.trim()).filter(Boolean),storage:$('#pstorage').value.split(',').map(s=>s.trim()).filter(Boolean),image:$('#pimage').value,blurb:$('#pblurb').value}});drawAdmin({...d,backend:'Rizzbase Cloud encrypted object',configured:d.persisted})}catch(e){$('#pmsg').textContent=e.message}};
-window.delProduct=async id=>{const d=await adminApi({action:'deleteProduct',id});drawAdmin({...d,backend:'Rizzbase Cloud encrypted object',configured:d.persisted})};
-window.orderStatus=async(id,status)=>{await adminApi({action:'orderStatus',id,status})};
-$('#adminBtn').onclick=admin;
-document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-nav]').forEach(x=>x.classList.remove('on'));b.classList.add('on');
-if(b.dataset.nav==='admin')admin();else if(b.dataset.nav==='compare'){alert(products.length?'Compare opens from any product card.':'Add products in Admin first, then compare them here.')}else home()});
+let token='';try{token=sessionStorage.getItem('pulseAdmin')||''}catch{}
+let adminTab='products',adminData=null,editing=null;
+async function adminApi(body){const r=await fetch('/api/admin',{method:'POST',headers:{'content-type':'application/json','x-admin-token':token},body:JSON.stringify(body)});
+ const d=await r.json();if(!r.ok)throw new Error(d.error||'Admin error');return d;}
+window.admin=async()=>{show('adminView');const v=$('#adminView');
+ if(!token){v.innerHTML=`<div class="lockWrap"><div class="circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
+ <h2>Admin</h2><p class="muted">Products, prices, stock and orders. Sign in to manage the shop.</p>
+ <input type="password" class="field" id="apw" placeholder="Admin password" style="margin:18px 0 12px">
+ <button class="pill white" onclick="login()">Sign in</button><p class="msg err" id="amsg"></p>
+ <button class="pill dark" style="margin-top:12px" onclick="home()">Back to store</button></div>`;return;}
+ try{adminData=await adminApi({action:'list'});drawAdmin();}
+ catch(e){token='';try{sessionStorage.removeItem('pulseAdmin')}catch{} admin();}};
+window.login=async()=>{try{const d=await adminApi({action:'login',password:$('#apw').value});
+ token=d.token;try{sessionStorage.setItem('pulseAdmin',token)}catch{} admin();}
+ catch(e){$('#amsg').textContent=e.message;}};
+function drawAdmin(){const d=adminData,rev=d.orders.filter(o=>o.status!=='cancelled').reduce((a,o)=>a+o.total,0);
+ const low=d.products.filter(p=>p.stock<=10).length;
+ $('#adminView').innerHTML=`<div class="adminHead"><button class="backBtn" onclick="home()">←</button>
+ <div><h2 style="font-size:24px;font-weight:800;margin:0">Admin</h2><p class="muted" style="margin:2px 0 0">Products, prices, stock and orders</p></div>
+ <button class="addProductBtn" onclick="editProduct(null)">+ Add product</button></div>
+ <p class="muted small">${esc(d.backend||'Rizzbase')} · ${d.configured?'persisted in Rizzbase Cloud':'not configured yet, in memory only. Set Rizzbase env vars in Vercel.'}</p>
+ <div class="stats">
+ <div class="stat"><small>Revenue</small><b>${money(rev)}</b></div>
+ <div class="stat"><small>Orders</small><b>${d.orders.length}</b></div>
+ <div class="stat"><small>Products</small><b>${d.products.length}</b></div>
+ <div class="stat"><small>Low stock</small><b>${low}</b></div></div>
+ <div class="tabs"><button class="chip ${adminTab==='products'?'on':''}" onclick="adminTab='products';drawAdmin()">Products (${d.products.length})</button>
+ <button class="chip ${adminTab==='orders'?'on':''}" onclick="adminTab='orders';drawAdmin()">Orders (${d.orders.length})</button></div>
+ <div id="productForm"></div>
+ ${adminTab==='products'?d.products.map(p=>`<div class="adminRow"><div class="adminThumb"><img src="${esc(imgSrc(p.image))}" alt=""></div>
+  <div class="adminInfo"><b>${esc(p.name)}</b><div class="muted small">${esc(p.brand||'')} · ${esc(p.category)}</div>
+  <div class="priceLine">${money(p.price)}${p.compareAt>p.price?`<s>${money(p.compareAt)}</s>`:''}</div>
+  <div class="${p.stock<=10?'stockLow':'muted'} small">${p.stock} in stock${p.visible===false?' · hidden':''}</div></div>
+  <button class="editBtn" onclick="editProduct('${p.id}')">Edit</button>
+  <button class="delBtn" onclick="delProduct('${p.id}')">Delete</button></div>`).join('')||'<p class="muted">No products yet.</p>'
+ :d.orders.map(o=>`<div class="adminRow" style="align-items:flex-start"><div class="adminInfo">
+  <b>${esc(o.id)}</b> <span class="muted small">${new Date(o.createdAt).toLocaleString()}</span>
+  <div class="muted small">${esc(o.customer?.name||'')} · ${esc(o.customer?.phone||'')} · ${esc(o.customer?.address||'')}</div>
+  <div class="muted small">${esc(o.delivery||'')} · ${esc(o.payment||'')}${o.promo?' · '+esc(o.promo):''}</div>
+  <div class="small" style="margin-top:8px">${o.items.map(i=>esc(i.name)+' ×'+i.qty).join(', ')}</div>
+  <div class="muted small">Delivery ${money(o.shipping)}${o.discount?' · Discount −'+money(o.discount):''}</div></div>
+  <div style="text-align:right"><b>${money(o.total)}</b><div style="margin-top:10px">
+  <select class="statusSel" onchange="orderStatus('${o.id}',this.value)">
+  ${['pending','paid','shipped','delivered','cancelled'].map(s=>`<option ${o.status===s?'selected':''}>${s}</option>`).join('')}</select></div></div></div>`).join('')||'<p class="muted">No orders yet.</p>'}`;
+ if(editing!==undefined&&editing!==null)drawProductForm();}
+window.drawAdmin=drawAdmin;
+window.editProduct=id=>{editing=id?adminData.products.find(p=>p.id===id):{};drawAdmin();
+ setTimeout(()=>$('#productForm')?.scrollIntoView({behavior:'smooth'}),50);};
+function drawProductForm(){const p=editing||{};
+ const storageText=(p.storage||[]).map(o=>typeof o==='string'?o:o.label+(o.delta?':'+o.delta:'')).join(', ');
+ $('#productForm').innerHTML=`<div class="productForm"><h3 style="margin-top:0">${p.id?'Edit product':'Add product'}</h3>
+ <div class="formGrid">
+ <label>Name<input class="field" id="pname" value="${esc(p.name||'')}"></label>
+ <label>Brand<input class="field" id="pbrand" value="${esc(p.brand||'')}"></label>
+ <label>Category<select class="field" id="pcat"><option value="phones" ${p.category!=='accessories'?'selected':''}>Phones</option><option value="accessories" ${p.category==='accessories'?'selected':''}>Accessories</option></select></label>
+ <label>Badge<input class="field" id="pbadge" value="${esc(p.badge||'')}" placeholder="New"></label>
+ <label>Price ₦<input type="number" class="field" id="pprice" value="${p.price||''}"></label>
+ <label>Compare at ₦<input type="number" class="field" id="pcompare" value="${p.compareAt||''}"></label>
+ <label>Stock<input type="number" class="field" id="pstock" value="${p.stock??1}"></label>
+ <label>Rating<input type="number" step="0.1" min="0" max="5" class="field" id="prating" value="${p.rating||''}"></label>
+ <label>Colours, comma separated<input class="field" id="pcolours" value="${esc((p.colours||['Black']).join(', '))}"></label>
+ <label>Storage, label:extra ₦<input class="field" id="pstorage" value="${esc(storageText)}" placeholder="128GB, 256GB:150000"></label>
+ <label>Image URL<input class="field" id="pimage" value="${esc(p.image||'')}"></label>
+ <label>Visible<select class="field" id="pvisible"><option value="yes" ${p.visible!==false?'selected':''}>Visible</option><option value="no" ${p.visible===false?'selected':''}>Hidden</option></select></label>
+ </div>
+ <label class="lab">Description</label><textarea class="field" id="pblurb" rows="3">${esc(p.blurb||'')}</textarea>
+ <div class="detailActions"><button class="pill lime" onclick="saveProduct()">Save product</button>
+ <button class="pill dark" onclick="editing=null;drawAdmin()">Cancel</button></div>
+ <p class="msg err" id="pmsg"></p></div>`;}
+window.saveProduct=async()=>{try{
+ const storage=$('#pstorage').value.split(',').map(s=>s.trim()).filter(Boolean).map(s=>{
+  const [label,delta]=s.split(':');return {label:label.trim(),delta:Number(delta)||0};});
+ const product={id:editing?.id,name:$('#pname').value,brand:$('#pbrand').value,category:$('#pcat').value,
+  badge:$('#pbadge').value,price:$('#pprice').value,compareAt:$('#pcompare').value,stock:$('#pstock').value,
+  rating:$('#prating').value,colours:$('#pcolours').value.split(',').map(s=>s.trim()).filter(Boolean),
+  storage,image:$('#pimage').value,blurb:$('#pblurb').value,visible:$('#pvisible').value==='yes',
+  sort:editing?.sort||99};
+ const d=await adminApi({action:'saveProduct',product});
+ adminData={...adminData,products:d.products,orders:d.orders};editing=null;drawAdmin();load();
+ }catch(e){$('#pmsg').textContent=e.message;}};
+window.delProduct=async id=>{if(!confirm('Delete this product?'))return;
+ const d=await adminApi({action:'deleteProduct',id});
+ adminData={...adminData,products:d.products,orders:d.orders};drawAdmin();load();};
+window.orderStatus=async(id,status)=>{await adminApi({action:'orderStatus',id,status});
+ const o=adminData.orders.find(x=>x.id===id);if(o)o.status=status;drawAdmin();};
+document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{
+ if(b.dataset.nav==='admin')admin();
+ else if(b.dataset.nav==='shop')shopView();
+ else home();});
 load();

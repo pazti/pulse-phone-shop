@@ -12,7 +12,7 @@ export default async function handler(req, res) {
     if (a === 'saveProduct') {
       const p = req.body.product || {};
       if (!p.name || !(Number(p.price) > 0)) return res.status(400).json({ error: 'Name and a price above zero are required.' });
-      const clean = { id: p.id || 'p-' + Date.now().toString(36), name: String(p.name).slice(0, 90), category: p.category === 'accessories' ? 'accessories' : 'phones', price: Number(p.price), stock: Math.max(0, Number(p.stock) || 0), badge: String(p.badge || '').slice(0, 16), colours: Array.isArray(p.colours) ? p.colours.slice(0, 6) : ['Black'], storage: Array.isArray(p.storage) ? p.storage.slice(0, 6) : [], image: String(p.image || ''), blurb: String(p.blurb || '').slice(0, 240), visible: p.visible !== false };
+      const clean = { id: p.id || 'p-' + Date.now().toString(36), name: String(p.name).slice(0, 90), category: p.category === 'accessories' ? 'accessories' : 'phones', price: Number(p.price), stock: Math.max(0, Number(p.stock) || 0), badge: String(p.badge || '').slice(0, 24), brand: String(p.brand || '').slice(0, 40), rating: Math.min(5, Math.max(0, Number(p.rating) || 0)), compareAt: Math.max(0, Number(p.compareAt) || 0), sort: Number(p.sort) || 99, colours: Array.isArray(p.colours) ? p.colours.slice(0, 6) : ['Black'], storage: Array.isArray(p.storage) ? p.storage.slice(0, 6) : [], image: String(p.image || ''), blurb: String(p.blurb || p.description || '').slice(0, 400), visible: p.visible !== false };
       const i = s.products.findIndex(x => x.id === clean.id);
       if (i >= 0) s.products[i] = clean; else s.products.unshift(clean);
     } else if (a === 'deleteProduct') s.products = s.products.filter(x => x.id !== req.body.id);
