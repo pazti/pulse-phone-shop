@@ -1,1 +1,1 @@
-{"name":"pulse-phone-shop","version":"1.0.0","type":"module","private":true,"scripts":{"dev":"vercel dev","check":"node --check app.js && node --check api/state.js && node --check api/orders.js && node --check api/admin.js && node --check lib/store.js"}}
+{"name":"cyber-trust-phone-shop","version":"1.0.0","type":"module","private":true,"scripts":{"dev":"vercel dev","check":"node --check app.js && node --check api/state.js && node --check api/orders.js && node --check api/admin.js && node --check lib/store.js"}}

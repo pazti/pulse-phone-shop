@@ -2,6 +2,7 @@ const $=s=>document.querySelector(s), money=n=>'₦'+Number(n||0).toLocaleString
 const imgSrc=u=>(window.PULSE_ASSETS&&window.PULSE_ASSETS[u])||u||'';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let products=[],bag=[];try{bag=JSON.parse(localStorage.getItem('pulseBag')||'[]')}catch{bag=[]}
+bag=bag.map(x=>({...x,name:x.name==='Pulse Buds Pro'?'Cyber Trust Buds Pro':x.name,brand:x.brand==='Pulse Audio'?'Cyber Trust Audio':x.brand==='Pulse'?'Cyber Trust':x.brand}));
 let slide=0,current=null,sel={},shopFilter='all',shopSort='featured',shopQuery='',lastView='homeView',routeStack=[];
 const FREE=150000;
 const backIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg>';
@@ -11,7 +12,7 @@ const bagIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 const slides=[
  {kicker:'Launch offer',title:'iPhone 16 Pro.<br>Titanium. Pro. Yours.',sub:'Save ₦250,000 this week. Local delivery in Hong, Adamawa State.',cta:'Shop iPhone',from:'From ₦1,850,000',img:'/assets/iphone16pro.png',id:'iphone-16-pro'},
  {kicker:'Galaxy AI inside',title:'Galaxy S25 Ultra.<br>200MP. S Pen. No limits.',sub:'Trade in your old phone and pay the difference.',cta:'Shop Samsung',from:'From ₦1,720,000',img:'/assets/s25ultra.png',id:'galaxy-s25-ultra'},
- {kicker:'Accessories from ₦18,500',title:'Sound that shuts<br>the world out.',sub:'Pulse Buds Pro with adaptive noise cancelling.',cta:'Shop accessories',from:'From ₦68,500',img:'/assets/earbuds.png',id:'pulse-buds-pro'}];
+ {kicker:'Accessories from ₦18,500',title:'Sound that shuts<br>the world out.',sub:'Cyber Trust Buds Pro with adaptive noise cancelling.',cta:'Shop accessories',from:'From ₦68,500',img:'/assets/earbuds.png',id:'pulse-buds-pro'}];
 function hero(){const s=slides[slide];
  $('#hero').innerHTML=`<div class="heroCopy"><span class="kicker">${s.kicker}</span><h1>${s.title}</h1><p>${s.sub}</p>
  <div class="heroActions"><button class="heroCta" onclick="openProduct('${s.id}')">${s.cta} →</button><span class="heroFrom">${s.from}</span></div>
@@ -83,7 +84,7 @@ window.openProduct=id=>{current=products.find(p=>p.id===id);if(!current){shopVie
  show('detailView','product/'+current.id);drawDetail();};
 function drawDetail(){const p=current,price=unitPrice(p,sel.storage),out=p.stock<=0;
  const related=products.filter(x=>x.id!==p.id&&x.category===p.category).slice(0,6);
- $('#detailView').innerHTML=`<div class="viewHead">${backBtn()}<div><h2 class="viewTitleSmall">${esc(p.name)}</h2><p>${esc(p.brand||'Pulse')}</p></div></div>
+ $('#detailView').innerHTML=`<div class="viewHead">${backBtn()}<div><h2 class="viewTitleSmall">${esc(p.name)}</h2><p>${esc(p.brand||'Cyber Trust')}</p></div></div>
  <div class="detailGrid"><div class="detailTile">${p.badge?`<span class="tag">${esc(p.badge)}</span>`:''}<img src="${esc(imgSrc(p.image))}" alt="${esc(p.name)}"></div>
  <div><div class="detailBrand">${esc(p.brand||'')}</div><h2>${esc(p.name)}</h2>
  <div class="muted">${p.rating?`<span class="rating"><b>★</b> ${p.rating}</span> · `:''}${out?'Sold out':p.stock+' in stock'}</div>
@@ -228,7 +229,7 @@ async function adminApi(body){const r=await fetch('/api/admin',{method:'POST',he
  const d=await r.json();if(!r.ok)throw new Error(d.error||'Admin error');return d;}
 window.admin=async()=>{show('adminView','admin');const v=$('#adminView');
  if(!token){v.innerHTML=`<div class="lockWrap"><div class="circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
- <h2>Admin</h2><p class="muted">Owner only. Sign in with the ADMIN_PASSWORD set in Vercel to manage products, prices, stock and orders.</p>
+ <h2>Cyber Trust Admin</h2><p class="muted">Owner only. Sign in with the ADMIN_PASSWORD set in Vercel to manage products, prices, stock and orders.</p>
  <input type="password" class="field" id="apw" placeholder="Admin password" onkeydown="if(event.key==='Enter')login()" autocomplete="current-password" style="margin:18px 0 12px">
  <button class="pill white" onclick="login()">Sign in to Admin</button><p class="msg err" id="amsg"></p>
  <button class="pill dark" style="margin-top:12px" onclick="home()">Back to store</button></div>`;return;}
@@ -242,7 +243,7 @@ const telLink=v=>{const d=String(v||'').replace(/[^+\d]/g,'');return d?'tel:'+d:
 function drawAdmin(){const d=adminData,rev=d.orders.filter(o=>o.status!=='cancelled').reduce((a,o)=>a+o.total,0);
  const low=d.products.filter(p=>p.stock<=10).length;
  $('#adminView').innerHTML=`<div class="adminHead">${backBtn()}
- <div><h2 style="font-size:24px;font-weight:800;margin:0">Admin</h2><p class="muted" style="margin:2px 0 0">Products, prices, stock and orders</p></div>
+ <div><h2 style="font-size:24px;font-weight:800;margin:0">Cyber Trust Admin</h2><p class="muted" style="margin:2px 0 0">Products, prices, stock and orders</p></div>
  <button class="addProductBtn" onclick="editProduct(null)">+ Add product</button></div>
  <p class="muted small">${esc(d.backend||'Rizzbase')} · ${d.configured?'persisted in Rizzbase Cloud':'not configured yet, in memory only. Set Rizzbase env vars in Vercel.'}</p>
  <div class="stats">
